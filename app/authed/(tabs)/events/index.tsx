@@ -1,7 +1,11 @@
+import EventItem from '@/components/event-item';
 import Header from '@/components/header';
 import { useEvents } from '@/lib/hooks/useEvents';
+import { isAfter, isThisWeek } from 'date-fns';
 import { StatusBar } from 'expo-status-bar';
+import { Typography } from 'heroui-native';
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
+import { event } from 'react-native/types_generated/Libraries/Animated/AnimatedExports';
 
 const EventsPage = () => {
   const events = useEvents();
@@ -35,14 +39,40 @@ const EventsPage = () => {
   // const eventPresentations = mapEvents(presentations);
   // const eventOthers = mapEvents(others);
 
+  const thisWeek = events.data.pages
+    .flatMap((p) => p.results)
+    .filter((e) => isThisWeek(e.startTime) && isAfter(e.startTime, new Date()));
+
+  const later = events.data.pages
+    .flatMap((p) => p.results)
+    .filter((e) => !isThisWeek(e.startTime) && isAfter(e.startTime, new Date()));
+
   return (
     <>
       <Header className="bg-background" />
-      <Text className="bg-background p-4 text-4xl font-bold">Arrangementer</Text>
       <ScrollView
-        className="bg-background h-4/5 w-full flex-1"
+        className="bg-background h-4/5 w-full flex-1 px-4"
         contentContainerClassName="pb-safe-offset-30">
-        <Text className="pl-4 text-2xl font-semibold">Bedpres og kurs</Text>
+        <Typography type="h1">Denne uken</Typography>
+        {thisWeek.map((e) => (
+          <EventItem
+            eventType={e.eventType}
+            id={e.id}
+            startTime={e.startTime}
+            title={e.title}
+            key={e.id}
+          />
+        ))}
+        <Typography type="h1">Senere</Typography>
+        {later.map((e) => (
+          <EventItem
+            eventType={e.eventType}
+            id={e.id}
+            startTime={e.startTime}
+            title={e.title}
+            key={e.id}
+          />
+        ))}
         {/* <View className="mb-5 flex-col items-center gap-2.5 space-y-5 p-4">
           {eventPresentations}
         </View>
