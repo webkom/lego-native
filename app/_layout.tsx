@@ -12,8 +12,8 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useUniwind } from 'uniwind';
-import '../global.css';
 import { useEffect } from 'react';
+import { UniwindStyles } from '@/components/uniwind-styles';
 
 const globalForQueryClient = globalThis as unknown as {
   queryClient?: QueryClient;
@@ -42,6 +42,7 @@ const Layout = () => {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <UniwindStyles />
       <ThemeProvider value={theme === 'dark' ? DarkTheme : DefaultTheme}>
         <GestureHandlerRootView className="bg-background flex-1">
           <SafeAreaProvider>
