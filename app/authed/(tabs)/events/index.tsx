@@ -1,85 +1,183 @@
 import EventItem from '@/components/event-item';
 import Header from '@/components/header';
+import { EventDigestItem } from '@/components/screens/event/types';
+import {
+  EventsEmptyState,
+  EventsErrorState,
+  EventsLoadingState,
+} from '@/components/screens/events/events-list-states';
 import { useEvents } from '@/lib/hooks/useEvents';
 import { isAfter, isThisWeek } from 'date-fns';
-import { StatusBar } from 'expo-status-bar';
-import { Typography } from 'heroui-native';
-import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
-import { event } from 'react-native/types_generated/Libraries/Animated/AnimatedExports';
+import { Button, Menu, Typography } from 'heroui-native';
+import { useCallback, useMemo } from 'react';
+import {
+  ActivityIndicator,
+  Platform,
+  RefreshControl,
+  SectionList,
+  SectionListData,
+  SectionListRenderItem,
+  View,
+} from 'react-native';
+import { SafeAreaView as RNSafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { withUniwind } from 'uniwind';
+
+const SafeAreaView = withUniwind(RNSafeAreaView);
+
+type EventSection = {
+  title: string;
+  data: EventDigestItem[];
+};
+
+const ItemSeparator = () => <View className="h-2" />;
+const SectionSeparator = () => <View className="h-3" />;
+const ListHeader = () => (
+  <View className="flex flex-col gap-2">
+    <Header />
+    <Menu>
+      <Menu.Trigger asChild>
+        <Button className="w-fit">
+          <Typography>Test</Typography>
+        </Button>
+      </Menu.Trigger>
+      <Menu.Portal>
+        <Menu.Overlay />
+        <Menu.Content presentation="popover">
+          <Menu.Close />
+          <Menu.Label />
+          <Menu.Group>
+            <Menu.Item id="test">
+              <Menu.ItemIndicator />
+              <Menu.ItemTitle>Vis tidligere arrangementer</Menu.ItemTitle>
+              <Menu.ItemDescription>Dette er en test</Menu.ItemDescription>
+            </Menu.Item>
+          </Menu.Group>
+        </Menu.Content>
+      </Menu.Portal>
+    </Menu>
+  </View>
+);
+
+const keyExtractor = (item: EventDigestItem) => item.id.toString();
 
 const EventsPage = () => {
-  const events = useEvents();
+  const insets = useSafeAreaInsets();
+  const {
+    data,
+    isLoading,
+    isError,
+    refetch,
+    isRefetching,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useEvents();
 
-  if (events.isLoading) {
-    return (
-      <View className="h-full flex-row items-center justify-center space-x-3">
-        <StatusBar style="auto" />
-        <ActivityIndicator size="large" color="#dc2626" />
-        <Text className="text-xl font-semibold text-red-600">Laster inn...</Text>
+  const pages = data?.pages;
+  const sections = useMemo<EventSection[]>(() => {
+    if (!pages) return [];
+
+    const now = new Date();
+    const seen = new Set<number>();
+    const thisWeek: EventDigestItem[] = [];
+    const later: EventDigestItem[] = [];
+
+    for (const page of pages) {
+      for (const item of page.results) {
+        if (seen.has(item.id)) continue;
+        seen.add(item.id);
+
+        const startDate = new Date(item.startTime);
+        if (!isAfter(startDate, now)) continue;
+
+        if (isThisWeek(startDate, { weekStartsOn: 1 })) {
+          thisWeek.push(item);
+        } else {
+          later.push(item);
+        }
+      }
+    }
+
+    const result: EventSection[] = [];
+    if (thisWeek.length > 0) result.push({ title: 'Denne uken', data: thisWeek });
+    if (later.length > 0) result.push({ title: 'Senere', data: later });
+    return result;
+  }, [pages]);
+
+  const handleRefresh = useCallback(() => {
+    refetch();
+  }, [refetch]);
+
+  const handleEndReached = useCallback(() => {
+    if (hasNextPage && !isFetchingNextPage) {
+      fetchNextPage();
+    }
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+
+  const renderItem = useCallback<SectionListRenderItem<EventDigestItem, EventSection>>(
+    ({ item }) => (
+      <View className="px-4">
+        <EventItem
+          id={item.id}
+          title={item.title}
+          startTime={item.startTime}
+          eventType={item.eventType}
+          totalCapacity={item.totalCapacity}
+          registrationCount={item.registrationCount}
+        />
       </View>
-    );
-  }
+    ),
+    []
+  );
 
-  if (events.isError || !events.data) {
-    return (
-      <View className="flex-1 items-center justify-center">
-        <StatusBar style="auto" />
-        <Text className="text-base text-red-600">Klarer ikke å laste inn arrangementer.</Text>
-      </View>
-    );
-  }
+  const renderSectionHeader = useCallback(
+    ({ section }: { section: SectionListData<EventDigestItem, EventSection> }) => (
+      <Typography type="h4" className="px-4 pb-2 pt-2">
+        {section.title}
+      </Typography>
+    ),
+    []
+  );
 
-  // const mapEvents = (eventTypes: EventTypeEnum[]) => {
-  //   return events.data.results
-  //     .filter((event) => eventTypes.includes(event.eventType))
-  //     .slice(0, EVENTS_LIMIT)
-  //     .map((event) => <EventItem key={event.id} id={event.id} event={event} />);
-  // };
-
-  // const eventPresentations = mapEvents(presentations);
-  // const eventOthers = mapEvents(others);
-
-  const thisWeek = events.data.pages
-    .flatMap((p) => p.results)
-    .filter((e) => isThisWeek(e.startTime) && isAfter(e.startTime, new Date()));
-
-  const later = events.data.pages
-    .flatMap((p) => p.results)
-    .filter((e) => !isThisWeek(e.startTime) && isAfter(e.startTime, new Date()));
+  if (isLoading) return <EventsLoadingState />;
+  if (isError || !data) return <EventsErrorState onRetry={handleRefresh} />;
 
   return (
-    <>
-      <Header className="bg-background" />
-      <ScrollView
-        className="bg-background h-4/5 w-full flex-1 px-4"
-        contentContainerClassName="pb-safe-offset-30">
-        <Typography type="h1">Denne uken</Typography>
-        {thisWeek.map((e) => (
-          <EventItem
-            eventType={e.eventType}
-            id={e.id}
-            startTime={e.startTime}
-            title={e.title}
-            key={e.id}
+    <SafeAreaView edges={['left', 'right']} className="bg-background h-full w-full flex-1">
+      <SectionList
+        sections={sections}
+        keyExtractor={keyExtractor}
+        renderItem={renderItem}
+        renderSectionHeader={renderSectionHeader}
+        ListHeaderComponent={ListHeader}
+        ListEmptyComponent={EventsEmptyState}
+        ListFooterComponent={
+          isFetchingNextPage ? (
+            <View className="items-center py-6">
+              <ActivityIndicator />
+            </View>
+          ) : null
+        }
+        ItemSeparatorComponent={ItemSeparator}
+        SectionSeparatorComponent={SectionSeparator}
+        stickySectionHeadersEnabled={false}
+        showsVerticalScrollIndicator={false}
+        contentContainerClassName="pb-safe-offset-30"
+        onEndReached={handleEndReached}
+        onEndReachedThreshold={0.4}
+        initialNumToRender={10}
+        maxToRenderPerBatch={10}
+        windowSize={7}
+        removeClippedSubviews={Platform.OS === 'android'}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefetching && !isFetchingNextPage}
+            onRefresh={handleRefresh}
+            progressViewOffset={insets.top + 10}
           />
-        ))}
-        <Typography type="h1">Senere</Typography>
-        {later.map((e) => (
-          <EventItem
-            eventType={e.eventType}
-            id={e.id}
-            startTime={e.startTime}
-            title={e.title}
-            key={e.id}
-          />
-        ))}
-        {/* <View className="mb-5 flex-col items-center gap-2.5 space-y-5 p-4">
-          {eventPresentations}
-        </View>
-        <Text className="pl-4 text-2xl font-semibold">Sosialt</Text>
-        <View className="flex-col items-center gap-2.5 space-y-5 p-4">{eventOthers}</View> */}
-      </ScrollView>
-    </>
+        }
+      />
+    </SafeAreaView>
   );
 };
 
