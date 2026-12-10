@@ -18,7 +18,7 @@ const SignInPage = () => {
     if (!router) return;
 
     if (user) {
-      router.replace('/authed/(tabs)/events');
+      router.replace('/authed/(tabs)/home');
     }
   }, [router, user]);
 
