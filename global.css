@@ -3,6 +3,20 @@
 @import 'heroui-native/styles';
 @import 'heroui-native/styles/vibrant';
 
+@layer theme {
+  :root {
+    @variant light {
+      --accent: #e20d13;
+      --accent-foreground: var(--snow);
+    }
+
+    @variant dark {
+      --accent: #e20d13;
+      --accent-foreground: var(--snow);
+    }
+  }
+}
+
 @source not './lib/types/schema.d.ts';
 @source not './package-lock.json';
 @source not './docs';
