@@ -2,6 +2,7 @@ import Header from '@/components/header';
 import ArticlesCarousel from '@/components/screens/home/articles/articles-carousel';
 import Banner from '@/components/screens/home/banner/banner';
 import EventsDigest from '@/components/screens/home/compact-events/events-digest';
+import HomeBackground from '@/components/screens/home/home-background';
 import PinnedArticle from '@/components/screens/home/pinned-article/pinned-article';
 import Poll from '@/components/screens/home/poll/poll';
 import FrontpageQuote from '@/components/screens/home/quotes/frontpage-quotes';
@@ -50,34 +51,37 @@ const HomePage = () => {
     .slice(0, 3);
 
   return (
-    <SafeAreaView edges={['left', 'right']} className="h-full w-full flex-1">
-      <ScrollView
-        className="w-full flex-1"
-        showsVerticalScrollIndicator={false}
-        contentContainerClassName="flex flex-col justify-start gap-5 pb-safe-offset-30"
-        refreshControl={
-          <RefreshControl
-            refreshing={isRefetching}
-            onRefresh={refetchHomePageData}
-            progressViewOffset={insets.top + 10}
-          />
-        }>
-        <Header />
-        <View className="flex flex-col gap-5 px-4">
-          {banner && <Banner {...banner} id={undefined} />}
-          <EventsDigest presentations={presentations} socialEvents={other} />
-          {pinnedArticles?.[0] && (
-            <PinnedArticle
-              {...pinnedArticles[0]}
-              createdAt={format(pinnedArticles[0].createdAt, 'd. LLL', { locale: nb })}
+    <View className="relative flex-1 overflow-hidden">
+      <HomeBackground />
+      <SafeAreaView edges={['left', 'right']} className="h-full w-full flex-1">
+        <ScrollView
+          className="w-full flex-1"
+          showsVerticalScrollIndicator={false}
+          contentContainerClassName="flex flex-col justify-start gap-5 pb-safe-offset-30"
+          refreshControl={
+            <RefreshControl
+              refreshing={isRefetching}
+              onRefresh={refetchHomePageData}
+              progressViewOffset={insets.top + 10}
             />
-          )}
-          <ArticlesCarousel articles={articles} />
-          <Poll poll={poll} />
-          <FrontpageQuote />
-        </View>
-      </ScrollView>
-    </SafeAreaView>
+          }>
+          <Header />
+          <View className="flex flex-col gap-5 px-4">
+            {banner && <Banner {...banner} id={undefined} />}
+            <EventsDigest presentations={presentations} socialEvents={other} />
+            {pinnedArticles?.[0] && (
+              <PinnedArticle
+                {...pinnedArticles[0]}
+                createdAt={format(pinnedArticles[0].createdAt, 'd. LLL', { locale: nb })}
+              />
+            )}
+            <ArticlesCarousel articles={articles} />
+            <Poll poll={poll} />
+            <FrontpageQuote />
+          </View>
+        </ScrollView>
+      </SafeAreaView>
+    </View>
   );
 };
 

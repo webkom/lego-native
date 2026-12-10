@@ -83,7 +83,7 @@ const DefaultBannerContent = ({
           <View
             className={cn(
               'absolute z-10 overflow-hidden',
-              hasBorderGradient ? 'inset-0.75 rounded-[21px]' : 'inset-0 rounded-3xl',
+              hasBorderGradient ? 'inset-0.5 rounded-[22px]' : 'inset-0 rounded-3xl',
               theme.innerClassName
             )}>
             {theme.backgroundImage && (
