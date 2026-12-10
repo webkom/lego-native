@@ -1,10 +1,12 @@
 import Header from '@/components/header';
 import ArticlesCarousel from '@/components/screens/home/articles/articles-carousel';
+import Banner from '@/components/screens/home/banner/banner';
 import EventsDigest from '@/components/screens/home/compact-events/events-digest';
 import PinnedArticle from '@/components/screens/home/pinned-article/pinned-article';
 import Poll from '@/components/screens/home/poll/poll';
 import FrontpageQuote from '@/components/screens/home/quotes/frontpage-quotes';
 import { useFrontPageData } from '@/lib/hooks/useFrontPageData';
+import { usePrivateBanner } from '@/lib/hooks/usePrivateBanner';
 import { useRandomQuote } from '@/lib/hooks/useQuotes';
 import { format } from 'date-fns';
 import { nb } from 'date-fns/locale';
@@ -18,10 +20,12 @@ const HomePage = () => {
   const { events, pinnedArticles, articles, poll, isRefetching, refetch } = useFrontPageData();
   const insets = useSafeAreaInsets();
   const { getNewQuote } = useRandomQuote();
+  const { data: banner, refetch: refetchBanner } = usePrivateBanner();
 
   const refetchHomePageData = () => {
     refetch();
     getNewQuote();
+    refetchBanner();
   };
 
   const presentations = events
@@ -60,6 +64,7 @@ const HomePage = () => {
         }>
         <Header />
         <View className="flex flex-col gap-5 px-4">
+          {banner && <Banner {...banner} id={undefined} />}
           <EventsDigest presentations={presentations} socialEvents={other} />
           {pinnedArticles?.[0] && (
             <PinnedArticle
