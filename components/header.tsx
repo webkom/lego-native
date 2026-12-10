@@ -13,7 +13,7 @@ const Header = ({ className }: HeaderProps) => {
   return (
     <View
       className={cn(
-        'pt-safe-offset-5 border-border flex w-full flex-row items-center justify-between gap-2.5 border-b px-5 pb-5',
+        'pt-safe-offset-5 flex w-full flex-row items-center justify-between gap-2.5 px-5 pb-5',
         className
       )}>
       {theme.dark ? (

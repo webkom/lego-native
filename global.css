@@ -3,6 +3,11 @@
 @import 'heroui-native/styles';
 @import 'heroui-native/styles/vibrant';
 
+@source not './lib/types/schema.d.ts';
+@source not './package-lock.json';
+@source not './docs';
+@source not './assets';
+
 /* Fallback mappings for legacy RN Reusables classes while phasing out */
 @theme inline static {
   --color-primary: var(--color-accent);

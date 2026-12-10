@@ -1,15 +1,23 @@
 import Icon from '@/components/icon';
-import { components } from '@/lib/types/schema';
-import { LinearGradient } from 'expo-linear-gradient';
+import { Image as ExpoImage } from 'expo-image';
+import { LinearGradient as ExpoLinearGradient } from 'expo-linear-gradient';
 import { cn, Typography } from 'heroui-native';
-import { ComponentProps } from 'react';
 import { Linking, TouchableOpacity, View } from 'react-native';
-import Animated, { cubicBezier } from 'react-native-reanimated';
 import { withUniwind } from 'uniwind';
+import {
+  BannerContentProps,
+  BannerProps,
+  BannerTheme,
+  getBannerVariant,
+  isCustomBanner,
+  rotateGradient,
+} from './banner-themes';
 
-const AnimatedView = withUniwind(Animated.View);
+export type { BannerContentProps, BannerProps } from './banner-themes';
 
-type BannerProps = {} & Omit<components['schemas']['Banner'], 'id'> & ComponentProps<typeof View>;
+const Image = withUniwind(ExpoImage);
+const LinearGradient = withUniwind(ExpoLinearGradient);
+
 const Banner = ({ link, ...props }: BannerProps) => {
   const handlePress = () => {
     if (link) {
@@ -17,20 +25,33 @@ const Banner = ({ link, ...props }: BannerProps) => {
     }
   };
 
+  const renderContent = (isLink?: boolean) => {
+    const contentProps: BannerContentProps = { ...props, isLink };
+    const variant = getBannerVariant(props.color);
+
+    if (isCustomBanner(variant)) {
+      const CustomBanner = variant;
+      return <CustomBanner {...contentProps} />;
+    }
+
+    return <DefaultBannerContent {...contentProps} theme={variant} />;
+  };
+
   // Only show press feedback if the banner has a link
   if (link)
     return (
       <TouchableOpacity onPress={handlePress} activeOpacity={0.7}>
-        <BannerContent {...props} isLink />
+        {renderContent(true)}
       </TouchableOpacity>
     );
 
-  return <BannerContent {...props} />;
+  return renderContent(false);
 };
 
-type BannerContentProps = BannerProps & { isLink?: boolean };
-const BannerContent = ({
-  color,
+type DefaultBannerContentProps = BannerContentProps & { theme: BannerTheme };
+const DefaultBannerContent = ({
+  theme,
+  color: _color,
   header,
   subheader,
   countdownEndDate,
@@ -38,41 +59,52 @@ const BannerContent = ({
   isLink,
   className,
   ...props
-}: BannerContentProps) => {
+}: DefaultBannerContentProps) => {
+  const hasBorderGradient = Boolean(theme.borderGradient);
+
   return (
-    <View className={cn('bg-surface-secondary w-full gap-2 rounded-3xl', className)} {...props}>
-      <LinearGradient
-        colors={['#ff0000', '#000000']}
-        className="absolute left-0 top-0 h-full w-full overflow-hidden rounded-3xl opacity-30"
-        end={{ x: 0, y: 0 }}
-      />
-      <AnimatedView
-        className="absolute -z-10 h-full w-full rounded-3xl bg-red-500/50"
-        style={{
-          animationName: {
-            '75%, 100%': {
-              transform: [{ scaleX: 1.05 }, { scaleY: 1.25 }], // or scale: 2 for a full Tailwind ping
-              opacity: 0,
-            },
-          },
-          animationDuration: '2s',
-          animationTimingFunction: cubicBezier(0, 0, 0.2, 1),
-          animationIterationCount: 'infinite',
-        }}
-      />
-      <View className="flex flex-1 flex-row items-center justify-between gap-2 pr-5">
+    <View
+      className={cn(
+        'w-full gap-2 overflow-hidden rounded-3xl',
+        theme.containerClassName,
+        className
+      )}
+      {...props}>
+      {(theme.borderGradient || theme.backgroundImage) && (
+        <View className="absolute inset-0 z-0">
+          {theme.borderGradient && (
+            <LinearGradient
+              className="absolute inset-0 rounded-3xl"
+              colors={theme.borderGradient.colors}
+              dither
+              {...rotateGradient(theme.borderGradient.angle)}
+            />
+          )}
+          <View
+            className={cn(
+              'absolute z-10 overflow-hidden',
+              hasBorderGradient ? 'inset-0.75 rounded-[21px]' : 'inset-0 rounded-3xl',
+              theme.innerClassName
+            )}>
+            {theme.backgroundImage && (
+              <Image source={theme.backgroundImage} className="h-full w-full" contentFit="cover" />
+            )}
+          </View>
+        </View>
+      )}
+      <View className="z-20 flex flex-1 flex-row items-center justify-between gap-2 pr-5">
         <View className="flex flex-col gap-0 px-5 py-5">
-          <Typography className="text-foreground" type="h4" numberOfLines={2}>
+          <Typography className={theme.headerClassName} type="h4" numberOfLines={2}>
             {header}
           </Typography>
-          <Typography type="body-sm">{subheader}</Typography>
+          {subheader && (
+            <Typography className={theme.subheaderClassName} type="body-sm">
+              {subheader}
+            </Typography>
+          )}
         </View>
         {isLink && (
-          <Icon
-            name="ExternalLink"
-            size={20}
-            className="text-surface-secondary-foreground shrink-0"
-          />
+          <Icon name="ExternalLink" size={20} className={cn('shrink-0', theme.iconClassName)} />
         )}
       </View>
     </View>

@@ -1,0 +1,81 @@
+import { components } from '@/lib/types/schema';
+import { ImageSource } from 'expo-image';
+import { ComponentProps, ComponentType } from 'react';
+import { View } from 'react-native';
+
+export type BannerColor = components['schemas']['ColorEnum'];
+
+export type BannerProps = {} & Omit<components['schemas']['Banner'], 'id'> &
+  ComponentProps<typeof View>;
+
+export type BannerContentProps = BannerProps & { isLink?: boolean };
+
+export type BannerTheme = {
+  /** Outer container background class */
+  containerClassName: string;
+  /** Inner surface background class (used inside the gradient border when present) */
+  innerClassName?: string;
+  /** Optional gradient border layer */
+  borderGradient?: {
+    colors: readonly [string, string, ...string[]];
+    angle: number;
+  };
+  /** Optional background image rendered behind the banner text */
+  backgroundImage?: ImageSource;
+  /** Foreground classes for header, subheader, and external link icon */
+  headerClassName: string;
+  subheaderClassName: string;
+  iconClassName: string;
+};
+
+/**
+ * A banner variant can either be a declarative `BannerTheme` config or an
+ * entirely custom React component receiving `BannerContentProps`.
+ */
+export type BannerVariant = BannerTheme | ComponentType<BannerContentProps>;
+
+export const isCustomBanner = (
+  variant: BannerVariant
+): variant is ComponentType<BannerContentProps> => typeof variant === 'function';
+
+const ChristmasImage = require('@/assets/images/banner/christmas-banner.svg');
+
+export const DEFAULT_BANNER_THEME: BannerTheme = {
+  containerClassName: 'bg-surface-secondary',
+  headerClassName: 'text-foreground',
+  subheaderClassName: 'text-foreground',
+  iconClassName: 'text-surface-secondary-foreground',
+};
+
+export const BANNER_THEMES: Partial<Record<BannerColor, BannerVariant>> = {
+  christmas: {
+    containerClassName: 'bg-surface-secondary',
+    innerClassName: 'bg-surface-secondary',
+    borderGradient: {
+      colors: ['#e3ac72', '#e3ac7210'],
+      angle: 5,
+    },
+    backgroundImage: ChristmasImage,
+    headerClassName: 'text-white',
+    subheaderClassName: 'text-white',
+    iconClassName: 'text-white',
+  },
+};
+
+export const getBannerVariant = (color?: BannerColor): BannerVariant => {
+  if (color && color in BANNER_THEMES) {
+    return BANNER_THEMES[color]!;
+  }
+  return DEFAULT_BANNER_THEME;
+};
+
+export const rotateGradient = (deg: number) => {
+  const rad = (deg * Math.PI) / 180;
+  const dx = Math.sin(rad) / 2;
+  const dy = -Math.cos(rad) / 2;
+
+  return {
+    start: { x: 0.5 - dx, y: 0.5 - dy },
+    end: { x: 0.5 + dx, y: 0.5 + dy },
+  };
+};
