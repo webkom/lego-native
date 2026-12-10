@@ -1,6 +1,7 @@
 import EventItem from '@/components/event-item';
 import Header from '@/components/header';
 import { EventDigestItem } from '@/components/screens/event/types';
+import { EventsFilterMenu } from '@/components/screens/events/events-filter-menu';
 import {
   EventsEmptyState,
   EventsErrorState,
@@ -8,7 +9,7 @@ import {
 } from '@/components/screens/events/events-list-states';
 import { useEvents } from '@/lib/hooks/useEvents';
 import { isAfter, isThisWeek } from 'date-fns';
-import { Button, Menu, Typography } from 'heroui-native';
+import { Typography } from 'heroui-native';
 import { useCallback, useMemo } from 'react';
 import {
   ActivityIndicator,
@@ -34,27 +35,9 @@ const SectionSeparator = () => <View className="h-3" />;
 const ListHeader = () => (
   <View className="flex flex-col gap-2">
     <Header />
-    <Menu>
-      <Menu.Trigger asChild>
-        <Button className="w-fit">
-          <Typography>Test</Typography>
-        </Button>
-      </Menu.Trigger>
-      <Menu.Portal>
-        <Menu.Overlay />
-        <Menu.Content presentation="popover">
-          <Menu.Close />
-          <Menu.Label />
-          <Menu.Group>
-            <Menu.Item id="test">
-              <Menu.ItemIndicator />
-              <Menu.ItemTitle>Vis tidligere arrangementer</Menu.ItemTitle>
-              <Menu.ItemDescription>Dette er en test</Menu.ItemDescription>
-            </Menu.Item>
-          </Menu.Group>
-        </Menu.Content>
-      </Menu.Portal>
-    </Menu>
+    <View className="flex-row items-center px-4 pb-1">
+      <EventsFilterMenu />
+    </View>
   </View>
 );
 
