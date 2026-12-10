@@ -49,8 +49,8 @@ export const DEFAULT_BANNER_THEME: BannerTheme = {
 
 export const BANNER_THEMES: Partial<Record<BannerColor, BannerVariant>> = {
   christmas: {
-    containerClassName: 'bg-surface-secondary',
-    innerClassName: 'bg-surface-secondary',
+    containerClassName: 'bg-transparent',
+    innerClassName: 'bg-transparent',
     borderGradient: {
       colors: ['#e3ac72', '#e3ac7210'],
       angle: 5,
