@@ -15,7 +15,7 @@ export const BANNER_THEMES: Partial<Record<BannerColor, BannerVariant>> = {
       colors: ['#e3ac72', '#e3ac7210'],
       angle: 5,
     },
-    backgroundImage: require('@/assets/images/christmas-banner.svg'),
+    backgroundImage: require('@/assets/images/banner/christmas-banner.svg'),
     headerClassName: 'text-white',
     subheaderClassName: 'text-white',
     iconClassName: 'text-white',
@@ -32,14 +32,14 @@ import { Typography } from 'heroui-native';
 import { View } from 'react-native';
 import { BannerContentProps } from './banner-themes';
 
-export const EasterBanner = ({ header, subheader }: BannerContentProps) => (
+export const EasterBanner = ({ banner }: BannerContentProps) => (
   <View className="w-full rounded-3xl bg-yellow-300 p-5">
     <Typography className="text-black" type="h4">
-      {header}
+      {banner.header}
     </Typography>
-    {subheader && (
+    {banner.subheader && (
       <Typography className="text-black/80" type="body-sm">
-        {subheader}
+        {banner.subheader}
       </Typography>
     )}
   </View>
@@ -49,7 +49,9 @@ export const EasterBanner = ({ header, subheader }: BannerContentProps) => (
 ```ts
 // components/screens/home/banner/banner-themes.ts
 export const BANNER_THEMES: Partial<Record<BannerColor, BannerVariant>> = {
-  christmas: { /* ... */ },
+  christmas: {
+    /* ... */
+  },
   easter: EasterBanner,
 };
 ```

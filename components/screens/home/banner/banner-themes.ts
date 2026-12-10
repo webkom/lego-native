@@ -3,12 +3,14 @@ import { ImageSource } from 'expo-image';
 import { ComponentProps, ComponentType } from 'react';
 import { View } from 'react-native';
 
+export type BannerData = components['schemas']['Banner'];
 export type BannerColor = components['schemas']['ColorEnum'];
 
-export type BannerProps = {} & Omit<components['schemas']['Banner'], 'id'> &
-  ComponentProps<typeof View>;
+export type BannerProps = {
+  banner: BannerData;
+} & ComponentProps<typeof View>;
 
-export type BannerContentProps = BannerProps & { isLink?: boolean };
+export type BannerContentProps = BannerProps & { isLink: boolean };
 
 export type BannerTheme = {
   /** Outer container background class */
@@ -36,7 +38,9 @@ export type BannerVariant = BannerTheme | ComponentType<BannerContentProps>;
 
 export const isCustomBanner = (
   variant: BannerVariant
-): variant is ComponentType<BannerContentProps> => typeof variant === 'function';
+): variant is ComponentType<BannerContentProps> =>
+  typeof variant === 'function' ||
+  (typeof variant === 'object' && variant !== null && '$$typeof' in variant);
 
 const ChristmasImage = require('@/assets/images/banner/christmas-banner.svg');
 
@@ -63,10 +67,7 @@ export const BANNER_THEMES: Partial<Record<BannerColor, BannerVariant>> = {
 };
 
 export const getBannerVariant = (color?: BannerColor): BannerVariant => {
-  if (color && color in BANNER_THEMES) {
-    return BANNER_THEMES[color]!;
-  }
-  return DEFAULT_BANNER_THEME;
+  return (color && BANNER_THEMES[color]) || DEFAULT_BANNER_THEME;
 };
 
 export const rotateGradient = (deg: number) => {

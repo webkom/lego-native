@@ -36,7 +36,7 @@ const HomeBackground = () => {
       opacity: isDark ? 0.35 : 0.28,
     },
     {
-      id: 'home-blob-bottom-left',
+      id: 'home-blob-top-left',
       cx: width * 0.1,
       cy: height * 0.1,
       r: baseRadius * 0.68,

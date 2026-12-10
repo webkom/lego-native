@@ -67,7 +67,7 @@ const HomePage = () => {
           }>
           <Header />
           <View className="flex flex-col gap-5 px-4">
-            {banner && <Banner {...banner} id={undefined} />}
+            {banner && <Banner banner={banner} />}
             <EventsDigest presentations={presentations} socialEvents={other} />
             {pinnedArticles?.[0] && (
               <PinnedArticle

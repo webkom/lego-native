@@ -2,6 +2,7 @@ import Icon from '@/components/icon';
 import { Image as ExpoImage } from 'expo-image';
 import { LinearGradient as ExpoLinearGradient } from 'expo-linear-gradient';
 import { cn, Typography } from 'heroui-native';
+import { createElement } from 'react';
 import { Linking, TouchableOpacity, View } from 'react-native';
 import { withUniwind } from 'uniwind';
 import {
@@ -18,48 +19,46 @@ export type { BannerContentProps, BannerProps } from './banner-themes';
 const Image = withUniwind(ExpoImage);
 const LinearGradient = withUniwind(ExpoLinearGradient);
 
-const Banner = ({ link, ...props }: BannerProps) => {
+const Banner = ({ banner, ...viewProps }: BannerProps) => {
+  const { link, color } = banner;
+  const isLink = Boolean(link);
+
   const handlePress = () => {
-    if (link) {
-      Linking.openURL(link);
-    }
+    if (!link) return;
+    Linking.openURL(link).catch((err) => {
+      console.warn('Failed to open banner link:', link, err);
+    });
   };
 
-  const renderContent = (isLink?: boolean) => {
-    const contentProps: BannerContentProps = { ...props, isLink };
-    const variant = getBannerVariant(props.color);
-
-    if (isCustomBanner(variant)) {
-      const CustomBanner = variant;
-      return <CustomBanner {...contentProps} />;
-    }
-
-    return <DefaultBannerContent {...contentProps} theme={variant} />;
-  };
+  const variant = getBannerVariant(color);
+  const contentProps: BannerContentProps = { banner, isLink, ...viewProps };
+  const content = isCustomBanner(variant) ? (
+    createElement(variant, contentProps)
+  ) : (
+    <DefaultBannerContent {...contentProps} theme={variant} />
+  );
 
   // Only show press feedback if the banner has a link
-  if (link)
+  if (isLink) {
     return (
       <TouchableOpacity onPress={handlePress} activeOpacity={0.7}>
-        {renderContent(true)}
+        {content}
       </TouchableOpacity>
     );
+  }
 
-  return renderContent(false);
+  return content;
 };
 
 type DefaultBannerContentProps = BannerContentProps & { theme: BannerTheme };
 const DefaultBannerContent = ({
   theme,
-  color: _color,
-  header,
-  subheader,
-  countdownEndDate,
-  countdownEndMessage,
+  banner,
   isLink,
   className,
-  ...props
+  ...viewProps
 }: DefaultBannerContentProps) => {
+  const { header, subheader } = banner;
   const hasBorderGradient = Boolean(theme.borderGradient);
 
   return (
@@ -69,7 +68,7 @@ const DefaultBannerContent = ({
         theme.containerClassName,
         className
       )}
-      {...props}>
+      {...viewProps}>
       {(theme.borderGradient || theme.backgroundImage) && (
         <View className="absolute inset-0 z-0">
           {theme.borderGradient && (
@@ -93,7 +92,7 @@ const DefaultBannerContent = ({
         </View>
       )}
       <View className="z-20 flex flex-1 flex-row items-center justify-between gap-2 pr-5">
-        <View className="flex flex-col gap-0 px-5 py-5">
+        <View className="flex flex-1 flex-col p-5">
           <Typography className={theme.headerClassName} type="h4" numberOfLines={2}>
             {header}
           </Typography>
