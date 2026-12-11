@@ -7,9 +7,16 @@ import {
   EventsErrorState,
   EventsLoadingState,
 } from '@/components/screens/events/events-list-states';
+import {
+  buildEventSections,
+  EventSection,
+  getEventsQuery,
+} from '@/components/screens/events/utils';
+import { eventFilterAtom } from '@/lib/atoms/event-filter-atom';
+import { useDebounce } from '@/lib/hooks/useDebounce';
 import { useEvents } from '@/lib/hooks/useEvents';
-import { isAfter, isThisWeek } from 'date-fns';
 import { Typography } from 'heroui-native';
+import { useAtomValue } from 'jotai';
 import { useCallback, useMemo } from 'react';
 import {
   ActivityIndicator,
@@ -24,11 +31,6 @@ import { SafeAreaView as RNSafeAreaView, useSafeAreaInsets } from 'react-native-
 import { withUniwind } from 'uniwind';
 
 const SafeAreaView = withUniwind(RNSafeAreaView);
-
-type EventSection = {
-  title: string;
-  data: EventDigestItem[];
-};
 
 const ItemSeparator = () => <View className="h-2" />;
 const SectionSeparator = () => <View className="h-3" />;
@@ -45,6 +47,8 @@ const keyExtractor = (item: EventDigestItem) => item.id.toString();
 
 const EventsPage = () => {
   const insets = useSafeAreaInsets();
+  const filters = useAtomValue(eventFilterAtom);
+  const debouncedFilters = useDebounce(filters, 300);
   const {
     data,
     isLoading,
@@ -54,38 +58,12 @@ const EventsPage = () => {
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
-  } = useEvents();
+  } = useEvents(getEventsQuery(debouncedFilters));
 
-  const pages = data?.pages;
-  const sections = useMemo<EventSection[]>(() => {
-    if (!pages) return [];
-
-    const now = new Date();
-    const seen = new Set<number>();
-    const thisWeek: EventDigestItem[] = [];
-    const later: EventDigestItem[] = [];
-
-    for (const page of pages) {
-      for (const item of page.results) {
-        if (seen.has(item.id)) continue;
-        seen.add(item.id);
-
-        const startDate = new Date(item.startTime);
-        if (!isAfter(startDate, now)) continue;
-
-        if (isThisWeek(startDate, { weekStartsOn: 1 })) {
-          thisWeek.push(item);
-        } else {
-          later.push(item);
-        }
-      }
-    }
-
-    const result: EventSection[] = [];
-    if (thisWeek.length > 0) result.push({ title: 'Denne uken', data: thisWeek });
-    if (later.length > 0) result.push({ title: 'Senere', data: later });
-    return result;
-  }, [pages]);
+  const sections = useMemo(
+    () => buildEventSections(data?.pages, debouncedFilters),
+    [data?.pages, debouncedFilters]
+  );
 
   const handleRefresh = useCallback(() => {
     refetch();

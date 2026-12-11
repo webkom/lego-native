@@ -1,48 +1,57 @@
 import Icon from '@/components/icon';
-import type { MenuKey } from 'heroui-native';
+import { eventFilterAtom } from '@/lib/atoms/event-filter-atom';
 import { Button, Menu, useThemeColor } from 'heroui-native';
-import { useState } from 'react';
+import { useAtom } from 'jotai';
 
 export const EventsFilterMenu = () => {
-  const [selectedFilters, setSelectedFilters] = useState<Set<MenuKey>>(() => new Set());
   const iconColor = useThemeColor('accent-soft-foreground');
+  const [selectedFilters, setSelectedFilters] = useAtom(eventFilterAtom);
 
   return (
     <Menu presentation="bottom-sheet">
       <Menu.Trigger asChild>
         <Button variant="secondary" size="sm">
           <Icon name="SlidersHorizontal" size={15} color={iconColor} />
-          <Button.Label>Filter</Button.Label>
+          <Button.Label>Filtre</Button.Label>
         </Button>
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Overlay />
         <Menu.Content presentation="bottom-sheet">
-          <Menu.Label>Filtere</Menu.Label>
+          <Menu.Label>Filtre</Menu.Label>
           <Menu.Group
             selectionMode="multiple"
-            selectedKeys={selectedFilters}
-            onSelectionChange={setSelectedFilters}
+            selectedKeys={Object.entries(selectedFilters)
+              .filter((e) => e[1])
+              .map((e) => e[0])}
+            onSelectionChange={(keys) => {
+              setSelectedFilters(
+                (prev) =>
+                  Object.fromEntries(
+                    Object.keys(prev).map((key) => [key, keys.has(key)])
+                  ) as typeof prev
+              );
+            }}
             shouldCloseOnSelect={false}>
-            <Menu.Item id="show-earlier">
-              <Menu.ItemIndicator />
-              <Menu.ItemTitle>Vis tidligere arrangementer</Menu.ItemTitle>
-            </Menu.Item>
-            <Menu.Item id="bedpres">
+            <Menu.Item id="company_presentation">
               <Menu.ItemIndicator />
               <Menu.ItemTitle>Bedpres</Menu.ItemTitle>
             </Menu.Item>
-            <Menu.Item id="kurs">
+            <Menu.Item id="course">
               <Menu.ItemIndicator />
               <Menu.ItemTitle>Kurs</Menu.ItemTitle>
             </Menu.Item>
-            <Menu.Item id="sosialt">
+            <Menu.Item id="social">
               <Menu.ItemIndicator />
               <Menu.ItemTitle>Sosialt</Menu.ItemTitle>
             </Menu.Item>
-            <Menu.Item id="annet">
+            <Menu.Item id="other">
               <Menu.ItemIndicator />
               <Menu.ItemTitle>Annet</Menu.ItemTitle>
+            </Menu.Item>
+            <Menu.Item id="show_earlier">
+              <Menu.ItemIndicator />
+              <Menu.ItemTitle>Vis tidligere arrangementer</Menu.ItemTitle>
             </Menu.Item>
           </Menu.Group>
         </Menu.Content>

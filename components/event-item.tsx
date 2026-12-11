@@ -35,7 +35,7 @@ const EventItem = memo(function EventItem({
             className="-left-2/5 absolute top-0 h-full w-3/4 opacity-50"
             colors={[eventColor, `${eventColor}00`]}
             dither
-            {...rotateGradient(15)}
+            {...rotateGradient(20)}
           />
           <Card.Body className="relative flex-1 flex-row gap-3 py-2">
             <View
@@ -44,7 +44,7 @@ const EventItem = memo(function EventItem({
                 backgroundColor: eventColor,
               }}
             />
-            <View className="flex flex-1 flex-col gap-1">
+            <View className="flex flex-1 flex-col">
               <Card.Title numberOfLines={1}>{title}</Card.Title>
               <View className="flex flex-row items-center justify-between gap-2">
                 <Card.Description className="text-foreground">
