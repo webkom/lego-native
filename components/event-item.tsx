@@ -32,10 +32,10 @@ const EventItem = memo(function EventItem({
       <TouchableOpacity className="w-full" activeOpacity={0.7}>
         <Card className="flex-row gap-3 overflow-hidden rounded-2xl py-0">
           <LinearGradient
-            className="absolute left-0 top-0 h-full w-full opacity-50"
+            className="-left-2/5 absolute top-0 h-full w-3/4 opacity-50"
             colors={[eventColor, `${eventColor}00`]}
             dither
-            {...rotateGradient(20)}
+            {...rotateGradient(15)}
           />
           <Card.Body className="relative flex-1 flex-row gap-3 py-2">
             <View
