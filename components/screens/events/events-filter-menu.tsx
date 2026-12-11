@@ -1,7 +1,9 @@
 import Icon from '@/components/icon';
 import { eventFilterAtom } from '@/lib/atoms/event-filter-atom';
+import { EventTypeConfig } from '@/lib/types/eventColors';
 import { Button, Menu, useThemeColor } from 'heroui-native';
 import { useAtom } from 'jotai';
+import { View } from 'react-native';
 
 export const EventsFilterMenu = () => {
   const iconColor = useThemeColor('accent-soft-foreground');
@@ -35,19 +37,44 @@ export const EventsFilterMenu = () => {
             shouldCloseOnSelect={false}>
             <Menu.Item id="company_presentation">
               <Menu.ItemIndicator />
-              <Menu.ItemTitle>Bedpres</Menu.ItemTitle>
+              <Menu.ItemTitle>
+                <View
+                  className="size-2 rounded-full"
+                  style={{ backgroundColor: EventTypeConfig.company_presentation.color }}
+                />{' '}
+                Bedpres
+              </Menu.ItemTitle>
             </Menu.Item>
             <Menu.Item id="course">
               <Menu.ItemIndicator />
-              <Menu.ItemTitle>Kurs</Menu.ItemTitle>
+              <Menu.ItemTitle className="flex flex-row gap-2">
+                <View
+                  className="size-2 rounded-full"
+                  style={{ backgroundColor: EventTypeConfig.course.color }}
+                />{' '}
+                Kurs
+              </Menu.ItemTitle>
             </Menu.Item>
             <Menu.Item id="social">
               <Menu.ItemIndicator />
-              <Menu.ItemTitle>Sosialt</Menu.ItemTitle>
+
+              <Menu.ItemTitle>
+                <View
+                  className="size-2 rounded-full"
+                  style={{ backgroundColor: EventTypeConfig.social.color }}
+                />{' '}
+                Sosialt
+              </Menu.ItemTitle>
             </Menu.Item>
             <Menu.Item id="other">
               <Menu.ItemIndicator />
-              <Menu.ItemTitle>Annet</Menu.ItemTitle>
+              <Menu.ItemTitle>
+                <View
+                  className="size-2 rounded-full"
+                  style={{ backgroundColor: EventTypeConfig.other.color }}
+                />{' '}
+                Annet
+              </Menu.ItemTitle>
             </Menu.Item>
             <Menu.Item id="show_earlier">
               <Menu.ItemIndicator />
