@@ -1,55 +1,147 @@
+import EventItem from '@/components/event-item';
 import Header from '@/components/header';
+import { EventDigestItem } from '@/components/screens/event/types';
+import { EventsFilterMenu } from '@/components/screens/events/events-filter-menu';
+import {
+  EventsEmptyState,
+  EventsErrorState,
+  EventsLoadingState,
+} from '@/components/screens/events/events-list-states';
+import {
+  buildEventSections,
+  EventSection,
+  getEventsQuery,
+} from '@/components/screens/events/utils';
+import { eventFilterAtom } from '@/lib/atoms/event-filter-atom';
+import { useDebounce } from '@/lib/hooks/useDebounce';
 import { useEvents } from '@/lib/hooks/useEvents';
-import { StatusBar } from 'expo-status-bar';
-import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
+import { Typography } from 'heroui-native';
+import { useAtomValue } from 'jotai';
+import { useCallback, useMemo } from 'react';
+import {
+  ActivityIndicator,
+  Platform,
+  RefreshControl,
+  SectionList,
+  SectionListData,
+  SectionListRenderItem,
+  View,
+} from 'react-native';
+import { SafeAreaView as RNSafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { withUniwind } from 'uniwind';
+
+const SafeAreaView = withUniwind(RNSafeAreaView);
+
+const ItemSeparator = () => <View className="h-2" />;
+const SectionSeparator = () => <View className="h-3" />;
+const ListHeader = () => (
+  <View className="flex flex-col gap-2">
+    <Header />
+    <View className="flex-row items-center px-4 pb-1">
+      <EventsFilterMenu />
+    </View>
+  </View>
+);
+
+const keyExtractor = (item: EventDigestItem) => item.id.toString();
 
 const EventsPage = () => {
-  const events = useEvents();
+  const insets = useSafeAreaInsets();
+  const filters = useAtomValue(eventFilterAtom);
+  const debouncedFilters = useDebounce(filters, 300);
+  const {
+    data,
+    isLoading,
+    isError,
+    refetch,
+    isRefetching,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useEvents(getEventsQuery(debouncedFilters));
 
-  if (events.isLoading) {
-    return (
-      <View className="h-full flex-row items-center justify-center space-x-3">
-        <StatusBar style="auto" />
-        <ActivityIndicator size="large" color="#dc2626" />
-        <Text className="text-xl font-semibold text-red-600">Laster inn...</Text>
+  const sections = useMemo(
+    () => buildEventSections(data?.pages, debouncedFilters),
+    [data?.pages, debouncedFilters]
+  );
+
+  const handleRefresh = useCallback(() => {
+    refetch();
+  }, [refetch]);
+
+  const handleEndReached = useCallback(() => {
+    if (hasNextPage && !isFetchingNextPage) {
+      fetchNextPage();
+    }
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+
+  const renderItem = useCallback<SectionListRenderItem<EventDigestItem, EventSection>>(
+    ({ item }) => (
+      <View className="px-4">
+        <EventItem
+          id={item.id}
+          title={item.title}
+          startTime={item.startTime}
+          eventType={item.eventType}
+          totalCapacity={item.totalCapacity}
+          registrationCount={item.registrationCount}
+          cover={item.cover}
+          location={item.location}
+          variant="large"
+        />
       </View>
-    );
-  }
+    ),
+    []
+  );
 
-  if (events.isError || !events.data) {
-    return (
-      <View className="flex-1 items-center justify-center">
-        <StatusBar style="auto" />
-        <Text className="text-base text-red-600">Klarer ikke å laste inn arrangementer.</Text>
-      </View>
-    );
-  }
+  const renderSectionHeader = useCallback(
+    ({ section }: { section: SectionListData<EventDigestItem, EventSection> }) => (
+      <Typography type="h4" className="px-4 pb-2 pt-2">
+        {section.title}
+      </Typography>
+    ),
+    []
+  );
 
-  // const mapEvents = (eventTypes: EventTypeEnum[]) => {
-  //   return events.data.results
-  //     .filter((event) => eventTypes.includes(event.eventType))
-  //     .slice(0, EVENTS_LIMIT)
-  //     .map((event) => <EventItem key={event.id} id={event.id} event={event} />);
-  // };
-
-  // const eventPresentations = mapEvents(presentations);
-  // const eventOthers = mapEvents(others);
+  if (isLoading) return <EventsLoadingState />;
+  if (isError || !data) return <EventsErrorState onRetry={handleRefresh} />;
 
   return (
-    <>
-      <Header className="bg-background" />
-      <Text className="bg-background p-4 text-4xl font-bold">Arrangementer</Text>
-      <ScrollView
-        className="bg-background h-4/5 w-full flex-1"
-        contentContainerClassName="pb-safe-offset-30">
-        <Text className="pl-4 text-2xl font-semibold">Bedpres og kurs</Text>
-        {/* <View className="mb-5 flex-col items-center gap-2.5 space-y-5 p-4">
-          {eventPresentations}
-        </View>
-        <Text className="pl-4 text-2xl font-semibold">Sosialt</Text>
-        <View className="flex-col items-center gap-2.5 space-y-5 p-4">{eventOthers}</View> */}
-      </ScrollView>
-    </>
+    <SafeAreaView edges={['left', 'right']} className="bg-background h-full w-full flex-1">
+      <SectionList
+        sections={sections}
+        keyExtractor={keyExtractor}
+        renderItem={renderItem}
+        renderSectionHeader={renderSectionHeader}
+        ListHeaderComponent={ListHeader}
+        ListEmptyComponent={EventsEmptyState}
+        ListFooterComponent={
+          isFetchingNextPage ? (
+            <View className="items-center py-6">
+              <ActivityIndicator />
+            </View>
+          ) : null
+        }
+        ItemSeparatorComponent={ItemSeparator}
+        SectionSeparatorComponent={SectionSeparator}
+        stickySectionHeadersEnabled={false}
+        showsVerticalScrollIndicator={false}
+        contentContainerClassName="pb-safe-offset-30"
+        onEndReached={handleEndReached}
+        onEndReachedThreshold={0.4}
+        initialNumToRender={10}
+        maxToRenderPerBatch={10}
+        windowSize={7}
+        removeClippedSubviews={Platform.OS === 'android'}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefetching && !isFetchingNextPage}
+            onRefresh={handleRefresh}
+            progressViewOffset={insets.top + 10}
+          />
+        }
+      />
+    </SafeAreaView>
   );
 };
 

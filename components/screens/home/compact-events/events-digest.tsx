@@ -40,7 +40,7 @@ const EventsDigest = ({ socialEvents, presentations, className, ...props }: Even
       {presentations !== undefined &&
         socialEvents !== undefined &&
         sections.map(({ title, data }) => (
-          <View key={title} className="flex flex-col gap-1">
+          <View key={title} className="flex flex-col gap-2">
             <Typography type="h4">{title}</Typography>
             {data?.map((item) => (
               <EventItem key={item.id.toString()} {...item} />
