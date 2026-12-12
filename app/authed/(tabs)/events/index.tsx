@@ -85,6 +85,9 @@ const EventsPage = () => {
           eventType={item.eventType}
           totalCapacity={item.totalCapacity}
           registrationCount={item.registrationCount}
+          cover={item.cover}
+          location={item.location}
+          variant="large"
         />
       </View>
     ),
