@@ -7,7 +7,7 @@ export type EventDigestItem = Pick<
   Event,
   'id' | 'title' | 'startTime' | 'eventType' | 'eventStatusType' | 'activationTime' | 'isAdmitted'
 > &
-  Partial<Pick<Event, 'totalCapacity' | 'registrationCount' | 'cover' | 'location'>>;
+  Partial<Pick<Event, 'totalCapacity' | 'registrationCount' | 'cover' | 'location' | 'userReg'>>;
 
 export enum EventType {
   ALTERNATIVE_PRESENTATION = 'alternative_presentation',

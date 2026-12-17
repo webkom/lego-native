@@ -90,6 +90,7 @@ const EventsPage = () => {
           eventStatusType={item.eventStatusType}
           activationTime={item.activationTime}
           isAdmitted={item.isAdmitted}
+          userReg={item.userReg}
           variant="large"
         />
       </View>

@@ -1,4 +1,8 @@
-import { format, isFuture, isPast } from 'date-fns';
+import Icon from '@/components/icon';
+import { EventDigestItem } from '@/components/screens/event/types';
+import { rotateGradient } from '@/components/screens/home/banner/banner-themes';
+import { EventTypeConfig } from '@/lib/types/eventColors';
+import { format, isPast } from 'date-fns';
 import { nb } from 'date-fns/locale';
 import { Image as ExpoImage } from 'expo-image';
 import { LinearGradient as ExpoLinearGradient } from 'expo-linear-gradient';
@@ -7,74 +11,13 @@ import { Card, Chip, cn, Typography } from 'heroui-native';
 import { memo } from 'react';
 import { TouchableOpacity, View } from 'react-native';
 import { withUniwind } from 'uniwind';
-import { EventTypeConfig } from '../lib/types/eventColors';
-import { EventDigestItem } from './screens/event/types';
-import { rotateGradient } from './screens/home/banner/banner-themes';
-import Icon from './icon';
+import EventBadges from './event-badges';
 
 const LinearGradient = withUniwind(ExpoLinearGradient);
 const Image = withUniwind(ExpoImage);
 
-type EventItemProps = EventDigestItem & {
+export type EventItemProps = EventDigestItem & {
   variant?: 'small' | 'large';
-};
-
-type EventBadgesProps = Pick<
-  EventItemProps,
-  'registrationCount' | 'totalCapacity' | 'eventStatusType' | 'activationTime' | 'isAdmitted'
-> & { isPastTense?: boolean };
-const EventBadges = ({
-  registrationCount,
-  totalCapacity,
-  eventStatusType,
-  activationTime,
-  isAdmitted,
-  isPastTense = false,
-}: EventBadgesProps) => {
-  const getRegistrationStatus = () => {
-    if (eventStatusType === 'INFINITE' || eventStatusType === 'OPEN') {
-      return 'Åpent for alle';
-    }
-
-    if (isAdmitted) {
-      return 'Påmeldt';
-    }
-
-    if (eventStatusType === 'TBA') {
-      return `Påmelding ${isPastTense ? 'ble' : 'er'} ikke bestemt`;
-    }
-
-    if (activationTime) {
-      return `Påmelding åpne${isPastTense ? 't' : 'r'} ${format(activationTime, 'd. LLL HH:mm', {
-        locale: nb,
-      })}`;
-    }
-
-    return 'Du kan ikke melde deg på';
-  };
-
-  return (
-    <View className="flex flex-row gap-1">
-      {(registrationCount !== undefined && Number(totalCapacity)) || Number(totalCapacity) ? (
-        <Chip size="md" variant="secondary">
-          <View className="flex flex-row items-center gap-2">
-            <Typography>
-              <Icon name="Users" size={20} className="text-accent-soft-foreground" />
-            </Typography>
-            <Chip.Label>
-              {registrationCount !== undefined
-                ? `${registrationCount}/${totalCapacity}`
-                : `${totalCapacity} plasser`}
-            </Chip.Label>
-          </View>
-        </Chip>
-      ) : undefined}
-
-      <Chip variant="secondary">
-        <Chip.Label>{getRegistrationStatus()}</Chip.Label>
-      </Chip>
-    </View>
-  );
 };
 
 const EventItem = memo(function EventItem({
@@ -89,10 +32,12 @@ const EventItem = memo(function EventItem({
   eventStatusType,
   activationTime,
   isAdmitted,
+  userReg,
   variant = 'small',
 }: EventItemProps) {
   const eventColor = EventTypeConfig[eventType]?.color ?? '#94a3b8';
-  const formattedStartTime = format(new Date(startTime), 'd. LLL HH:mm', {
+  const startDate = new Date(startTime);
+  const formattedStartTime = format(startDate, 'd. LLL HH:mm', {
     locale: nb,
   });
 
@@ -152,7 +97,9 @@ const EventItem = memo(function EventItem({
                       eventStatusType={eventStatusType}
                       registrationCount={registrationCount}
                       isAdmitted={isAdmitted}
+                      userReg={userReg}
                       totalCapacity={totalCapacity}
+                      isPastEvent={isPast(startDate)}
                     />
                   )}
                 </View>
