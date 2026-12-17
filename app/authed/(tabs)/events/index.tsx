@@ -87,6 +87,9 @@ const EventsPage = () => {
           registrationCount={item.registrationCount}
           cover={item.cover}
           location={item.location}
+          eventStatusType={item.eventStatusType}
+          activationTime={item.activationTime}
+          isAdmitted={item.isAdmitted}
           variant="large"
         />
       </View>

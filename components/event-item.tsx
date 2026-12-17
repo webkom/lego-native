@@ -1,4 +1,4 @@
-import { format } from 'date-fns';
+import { format, isFuture, isPast } from 'date-fns';
 import { nb } from 'date-fns/locale';
 import { Image as ExpoImage } from 'expo-image';
 import { LinearGradient as ExpoLinearGradient } from 'expo-linear-gradient';
@@ -19,6 +19,64 @@ type EventItemProps = EventDigestItem & {
   variant?: 'small' | 'large';
 };
 
+type EventBadgesProps = Pick<
+  EventItemProps,
+  'registrationCount' | 'totalCapacity' | 'eventStatusType' | 'activationTime' | 'isAdmitted'
+> & { isPastTense?: boolean };
+const EventBadges = ({
+  registrationCount,
+  totalCapacity,
+  eventStatusType,
+  activationTime,
+  isAdmitted,
+  isPastTense = false,
+}: EventBadgesProps) => {
+  const getRegistrationStatus = () => {
+    if (eventStatusType === 'INFINITE' || eventStatusType === 'OPEN') {
+      return 'Åpent for alle';
+    }
+
+    if (isAdmitted) {
+      return 'Påmeldt';
+    }
+
+    if (eventStatusType === 'TBA') {
+      return `Påmelding ${isPastTense ? 'ble' : 'er'} ikke bestemt`;
+    }
+
+    if (activationTime) {
+      return `Påmelding åpne${isPastTense ? 't' : 'r'} ${format(activationTime, 'd. LLL HH:mm', {
+        locale: nb,
+      })}`;
+    }
+
+    return 'Du kan ikke melde deg på';
+  };
+
+  return (
+    <View className="flex flex-row gap-1">
+      {(registrationCount !== undefined && Number(totalCapacity)) || Number(totalCapacity) ? (
+        <Chip size="md" variant="secondary">
+          <View className="flex flex-row items-center gap-2">
+            <Typography>
+              <Icon name="Users" size={20} className="text-accent-soft-foreground" />
+            </Typography>
+            <Chip.Label>
+              {registrationCount !== undefined
+                ? `${registrationCount}/${totalCapacity}`
+                : `${totalCapacity} plasser`}
+            </Chip.Label>
+          </View>
+        </Chip>
+      ) : undefined}
+
+      <Chip variant="secondary">
+        <Chip.Label>{getRegistrationStatus()}</Chip.Label>
+      </Chip>
+    </View>
+  );
+};
+
 const EventItem = memo(function EventItem({
   id,
   eventType,
@@ -28,6 +86,9 @@ const EventItem = memo(function EventItem({
   registrationCount,
   location,
   cover,
+  eventStatusType,
+  activationTime,
+  isAdmitted,
   variant = 'small',
 }: EventItemProps) {
   const eventColor = EventTypeConfig[eventType]?.color ?? '#94a3b8';
@@ -86,27 +147,13 @@ const EventItem = memo(function EventItem({
                     </View>
                   </View>
                   {variant === 'large' && (
-                    <View className="flex flex-row gap-3">
-                      {(registrationCount !== undefined && Number(totalCapacity)) ||
-                      Number(totalCapacity) ? (
-                        <Chip size="md" variant="secondary">
-                          <View className="flex flex-row items-center gap-2">
-                            <Typography>
-                              <Icon
-                                name="Users"
-                                size={20}
-                                className="text-accent-soft-foreground"
-                              />
-                            </Typography>
-                            <Chip.Label>
-                              {registrationCount !== undefined
-                                ? `${registrationCount}/${totalCapacity}`
-                                : `${totalCapacity} plasser`}
-                            </Chip.Label>
-                          </View>
-                        </Chip>
-                      ) : undefined}
-                    </View>
+                    <EventBadges
+                      activationTime={activationTime}
+                      eventStatusType={eventStatusType}
+                      registrationCount={registrationCount}
+                      isAdmitted={isAdmitted}
+                      totalCapacity={totalCapacity}
+                    />
                   )}
                 </View>
                 {variant !== 'large' &&
