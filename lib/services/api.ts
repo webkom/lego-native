@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import env from 'env';
 import createFetchClient from 'openapi-fetch';
 import createClient from 'openapi-react-query';
-import { updateSessionToken } from '../hooks/useAuth';
+import { signOut, updateSessionToken } from '../hooks/useAuth';
 import type { paths } from '../types/schema';
 
 const fetchClient = createFetchClient<paths>({
@@ -18,6 +18,37 @@ fetchClient.use({
       request.headers.set('Authorization', `Bearer ${token}`);
     }
     return request;
+  },
+  async onResponse({ request, response }) {
+    if (response.status !== 401 || !request.headers.has('Authorization')) {
+      return;
+    }
+
+    const refreshed = await updateSessionToken(true);
+    if (!refreshed) {
+      return;
+    }
+
+    const newToken = await AsyncStorage.getItem('session-token');
+    if (!newToken) {
+      await signOut();
+      return;
+    }
+
+    try {
+      const headers = new Headers(request.headers);
+      headers.set('Authorization', `Bearer ${newToken}`);
+      const retryResponse = await fetch(new Request(request, { headers }));
+      if (retryResponse.status === 401) {
+        await signOut();
+      }
+      if (retryResponse instanceof Response) {
+        return retryResponse;
+      }
+      return;
+    } catch {
+      return;
+    }
   },
 });
 

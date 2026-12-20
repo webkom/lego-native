@@ -1,8 +1,11 @@
 import EventItem from '@/components/event-item';
 import { cn, Skeleton, Typography } from 'heroui-native';
 import { ComponentProps } from 'react';
-import { View } from 'react-native';
+import { FlatListComponent, TouchableOpacity, View } from 'react-native';
 import { EventDigestItem } from '../../event/types';
+import { eventFilterAtom, EventFilters } from '@/lib/atoms/event-filter-atom';
+import { router } from 'expo-router';
+import { useSetAtom } from 'jotai';
 
 type EventsDigestProps = {
   socialEvents?: EventDigestItem[];
@@ -10,9 +13,30 @@ type EventsDigestProps = {
 } & ComponentProps<typeof View>;
 
 const EventsDigest = ({ socialEvents, presentations, className, ...props }: EventsDigestProps) => {
-  const sections = [
-    { title: 'Bedpres og kurs', data: presentations },
-    { title: 'Sosialt', data: socialEvents },
+  const setFilters = useSetAtom(eventFilterAtom);
+  const sections: { title: string; data?: EventDigestItem[]; filters?: EventFilters }[] = [
+    {
+      title: 'Bedpres og kurs',
+      data: presentations,
+      filters: {
+        company_presentation: true,
+        course: true,
+        social: false,
+        other: false,
+        show_earlier: false,
+      },
+    },
+    {
+      title: 'Sosialt',
+      data: socialEvents,
+      filters: {
+        company_presentation: false,
+        course: false,
+        other: false,
+        show_earlier: false,
+        social: true,
+      },
+    },
   ];
 
   return (
@@ -39,9 +63,17 @@ const EventsDigest = ({ socialEvents, presentations, className, ...props }: Even
       )}
       {presentations !== undefined &&
         socialEvents !== undefined &&
-        sections.map(({ title, data }) => (
-          <View key={title} className="flex flex-col gap-1">
-            <Typography type="h4">{title}</Typography>
+        sections.map(({ title, data, filters }) => (
+          <View key={title} className="flex flex-col gap-2">
+            <TouchableOpacity
+              onPress={() => {
+                if (filters) {
+                  setFilters(filters);
+                }
+                router.push('/authed/(tabs)/events/');
+              }}>
+              <Typography type="h4">{title}</Typography>
+            </TouchableOpacity>
             {data?.map((item) => (
               <EventItem key={item.id.toString()} {...item} />
             ))}
