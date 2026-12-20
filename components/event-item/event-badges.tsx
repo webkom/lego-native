@@ -1,10 +1,11 @@
 import Icon from '@/components/icon';
 import { EventDigestItem } from '@/components/screens/event/types';
 import {
+  EventRegistrationStatus,
   formatEventRegistrationStatus,
   getEventRegistrationStatus,
 } from '@/lib/eventRegistrationStatus';
-import { Chip, Typography } from 'heroui-native';
+import { Chip, type ChipProps } from 'heroui-native';
 import { View } from 'react-native';
 
 export type EventBadgesProps = Pick<
@@ -16,6 +17,29 @@ export type EventBadgesProps = Pick<
   | 'isAdmitted'
   | 'userReg'
 > & { isPastEvent?: boolean };
+
+const getStatusBadgeAppearance = (
+  status: EventRegistrationStatus
+): {
+  color: ChipProps['color'];
+  icon?: 'Check' | 'Clock';
+  iconClassName?: string;
+} => {
+  switch (status.kind) {
+    case 'admitted':
+      return { color: 'success', icon: 'Check', iconClassName: 'text-success' };
+    case 'waitlisted':
+      return { color: 'warning', icon: 'Clock', iconClassName: 'text-warning' };
+    case 'opens_at':
+      return {
+        color: 'default',
+        icon: 'Clock',
+        iconClassName: 'text-default-foreground/70',
+      };
+    default:
+      return { color: 'default' };
+  }
+};
 
 const EventBadges = ({
   registrationCount,
@@ -33,25 +57,26 @@ const EventBadges = ({
     userReg,
   });
   const statusLabel = formatEventRegistrationStatus(status, { isPastEvent });
+  const statusAppearance = getStatusBadgeAppearance(status);
+  const hasCapacity = Number(totalCapacity) > 0;
 
   return (
-    <View className="flex flex-row gap-1">
-      {(registrationCount !== undefined && Number(totalCapacity)) || Number(totalCapacity) ? (
-        <Chip size="md" variant="secondary">
-          <View className="flex flex-row items-center gap-2">
-            <Typography>
-              <Icon name="Users" size={20} className="text-accent-soft-foreground" />
-            </Typography>
-            <Chip.Label>
-              {registrationCount !== undefined
-                ? `${registrationCount}/${totalCapacity}`
-                : `${totalCapacity} plasser`}
-            </Chip.Label>
-          </View>
+    <View className="flex flex-row flex-wrap items-center gap-1.5">
+      {hasCapacity && (
+        <Chip size="sm" variant="soft" color="default">
+          <Icon name="Users" size={12} className="text-default-foreground/70" />
+          <Chip.Label className="tabular-nums">
+            {registrationCount !== undefined
+              ? `${registrationCount}/${totalCapacity}`
+              : `${totalCapacity} plasser`}
+          </Chip.Label>
         </Chip>
-      ) : undefined}
+      )}
 
-      <Chip variant="secondary">
+      <Chip size="sm" variant="soft" color={statusAppearance.color}>
+        {statusAppearance.icon && (
+          <Icon name={statusAppearance.icon} size={12} className={statusAppearance.iconClassName} />
+        )}
         <Chip.Label>{statusLabel}</Chip.Label>
       </Chip>
     </View>

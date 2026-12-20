@@ -1,6 +1,6 @@
 import type { components } from './schema';
 
-type EventTypeEnum = components['schemas']['EventTypeEnum'];
+export type EventTypeEnum = components['schemas']['EventTypeEnum'];
 
 export type ConfigProperties = {
   displayName: string;

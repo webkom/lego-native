@@ -32,12 +32,12 @@ import { withUniwind } from 'uniwind';
 
 const SafeAreaView = withUniwind(RNSafeAreaView);
 
-const ItemSeparator = () => <View className="h-2" />;
+const ItemSeparator = () => <View className="h-3" />;
 const SectionSeparator = () => <View className="h-3" />;
 const ListHeader = () => (
   <View className="flex flex-col gap-2">
     <Header />
-    <View className="flex-row items-center px-4 pb-1">
+    <View className="flex-row items-center pb-1 pl-4">
       <EventsFilterMenu />
     </View>
   </View>
