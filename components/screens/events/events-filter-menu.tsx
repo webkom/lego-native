@@ -121,7 +121,7 @@ export const EventsFilterMenu = () => {
                     opacity: 0,
                   }}
                   animate={{ top: 0, opacity: 1 }}>
-                  <Chip variant="secondary">
+                  <Chip variant="secondary" color={'default'}>
                     {EventTypeConfig[key as EventTypeEnum] && (
                       <View
                         className="size-2 rounded-full"
