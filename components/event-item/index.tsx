@@ -50,7 +50,7 @@ const EventItem = memo(function EventItem({
           <Card className="border-border/60 overflow-hidden rounded-2xl border p-0">
             <View className="w-full">
               <Image
-                className="h-36 w-full bg-white"
+                className="h-30 w-full bg-white"
                 source={cover}
                 contentFit="cover"
                 transition={200}
