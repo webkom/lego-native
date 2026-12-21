@@ -61,6 +61,16 @@ export const BANNER_THEMES: Partial<Record<BannerColor, BannerVariant>> = {
     headerClassName: 'text-[#e3ac72]',
     subheaderClassName: 'text-[#e3ac72]',
   },
+  easter: {
+    containerClassName: 'bg-transparent',
+    innerClassName: 'bg-[linear-gradient(135deg,#ffebee,#e1f5fe,#f3e5f5,#e8f5e9)]',
+    borderGradient: {
+      colors: ['#c9aee9', '#c9aee910'],
+      angle: 5,
+    },
+    headerClassName: 'text-[#6a5687]',
+    subheaderClassName: 'text-[#6a5687]',
+  },
 };
 
 export const getBannerVariant = (color?: BannerColor): BannerVariant => {
