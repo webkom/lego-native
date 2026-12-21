@@ -1,4 +1,3 @@
-import Icon from '@/components/icon';
 import { Image as ExpoImage } from 'expo-image';
 import { LinearGradient as ExpoLinearGradient } from 'expo-linear-gradient';
 import { cn, Typography } from 'heroui-native';
