@@ -13,6 +13,7 @@ import {
   isCustomBanner,
   rotateGradient,
 } from './banner-themes';
+import BannerCountdown from './banner-countdown';
 
 export type { BannerContentProps, BannerProps } from './banner-themes';
 
@@ -58,7 +59,7 @@ const DefaultBannerContent = ({
   className,
   ...viewProps
 }: DefaultBannerContentProps) => {
-  const { header, subheader } = banner;
+  const { header, subheader, countdownEndDate, countdownEndMessage } = banner;
   const hasBorderGradient = Boolean(theme.borderGradient);
 
   return (
@@ -91,19 +92,24 @@ const DefaultBannerContent = ({
           </View>
         </View>
       )}
-      <View className="z-20 flex flex-1 flex-row items-center justify-between gap-2 pr-5">
-        <View className="flex flex-1 flex-col p-5">
-          <Typography className={theme.headerClassName} type="h4" numberOfLines={2}>
-            {header}
+      <View className="z-20 flex flex-1 flex-col items-center justify-center p-5">
+        <Typography
+          className={cn('text-center', theme.headerClassName)}
+          type="h4"
+          numberOfLines={2}>
+          {header}
+        </Typography>
+        {countdownEndDate && (
+          <BannerCountdown
+            endDate={countdownEndDate}
+            endMessage={countdownEndMessage}
+            className={theme.headerClassName}
+          />
+        )}
+        {subheader && (
+          <Typography className={cn('text-center', theme.subheaderClassName)} type="body-sm">
+            {subheader}
           </Typography>
-          {subheader && (
-            <Typography className={theme.subheaderClassName} type="body-sm">
-              {subheader}
-            </Typography>
-          )}
-        </View>
-        {isLink && (
-          <Icon name="ExternalLink" size={20} className={cn('shrink-0', theme.iconClassName)} />
         )}
       </View>
     </View>

@@ -27,7 +27,6 @@ export type BannerTheme = {
   /** Foreground classes for header, subheader, and external link icon */
   headerClassName: string;
   subheaderClassName: string;
-  iconClassName: string;
 };
 
 /**
@@ -46,9 +45,8 @@ const ChristmasImage = require('@/assets/images/banner/christmas-banner.svg');
 
 export const DEFAULT_BANNER_THEME: BannerTheme = {
   containerClassName: 'bg-surface-secondary',
-  headerClassName: 'text-foreground',
+  headerClassName: 'text-accent',
   subheaderClassName: 'text-foreground',
-  iconClassName: 'text-surface-secondary-foreground',
 };
 
 export const BANNER_THEMES: Partial<Record<BannerColor, BannerVariant>> = {
@@ -60,9 +58,8 @@ export const BANNER_THEMES: Partial<Record<BannerColor, BannerVariant>> = {
       angle: 5,
     },
     backgroundImage: ChristmasImage,
-    headerClassName: 'text-white',
-    subheaderClassName: 'text-white',
-    iconClassName: 'text-white',
+    headerClassName: 'text-[#e3ac72]',
+    subheaderClassName: 'text-[#e3ac72]',
   },
 };
 
