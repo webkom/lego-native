@@ -1,19 +1,20 @@
 import Dialog from '@/components/dialog';
 import Icon from '@/components/icon';
-import { Avatar, AvatarImage } from '@/components/ui/avatar';
+import Achievements from '@/components/screens/profile/achievements';
 import { useAuth } from '@/lib/hooks/useAuth';
 import { useUser } from '@/lib/hooks/useUser';
+import { Image as ExpoImage } from 'expo-image';
 import { Link } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { Button, Typography } from 'heroui-native';
 import { useState } from 'react';
-import { Image, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView as RNSafeAreaView } from 'react-native-safe-area-context';
 import { withUniwind } from 'uniwind';
 
-const SafeAreaView = withUniwind(RNSafeAreaView);
+const Image = withUniwind(ExpoImage);
 
-const RedGradient = require('@/assets/images/top-blur-red.png');
+const SafeAreaView = withUniwind(RNSafeAreaView);
 
 const ProfilePage = () => {
   const [show, setShow] = useState(false);
@@ -21,37 +22,27 @@ const ProfilePage = () => {
 
   const user = useUser();
   return (
-    <View className="pt-safe-offset-5 relative h-screen w-screen">
+    <SafeAreaView edges={['left', 'right']} className="h-full w-full flex-1">
       {/* <Header className="absolute z-50" /> */}
-      <Image source={RedGradient} className="absolute left-0 top-0 z-20 h-96 w-full" />
       <StatusBar style="auto" />
-      <SafeAreaView className="z-20 h-full w-full px-10 pt-20">
-        <View className="mx-auto flex flex-col items-center gap-2.5">
-          <Avatar alt="Profile Picture">
-            <AvatarImage source={{ uri: user?.profilePicture ?? '' }} />
-          </Avatar>
+      <ScrollView
+        className="w-full flex-1"
+        showsVerticalScrollIndicator={false}
+        contentContainerClassName="pb-safe-offset-30 pt-safe-offset-2">
+        <Image
+          source={user?.profilePicture}
+          alt="Profilbilde"
+          className="h-90 w-full rounded-full object-cover"
+        />
 
+        <View className="mx-auto flex w-full flex-col items-center gap-2.5 px-4">
           <Text
             style={{ fontFamily: 'RobotoFlex_400Regular' }}
-            className="text-primary mt-2.5 text-center text-3xl font-bold">
+            className="text-foreground mt-2.5 text-center text-3xl font-bold">
             {user?.fullName}
           </Text>
 
-          <View className="flex-row items-center gap-5">
-            {user?.grade && (
-              <Text className="text-on-background text-lg font-bold">{user?.grade}</Text>
-            )}
-            {user?.isAbakusMember && (
-              <>
-                <View className="bg-on-background/50 h-5 w-0.5" />
-                <Text
-                  style={{ fontFamily: 'RobotoFlex_400Regular' }}
-                  className="text-on-background text-lg font-bold">
-                  Abakus
-                </Text>
-              </>
-            )}
-          </View>
+          {user.achievements && <Achievements achievements={user.achievements} />}
 
           <View className="mt-10 flex w-full flex-col gap-1">
             <Link href={`https://abakus.no/users/${user?.username}/settings/profile`} className="">
@@ -72,8 +63,8 @@ const ProfilePage = () => {
             </Button>
           </View>
         </View>
-        <View className="flex h-full w-full items-center justify-center"></View>
-      </SafeAreaView>
+      </ScrollView>
+
       <Dialog
         show={show}
         onDismiss={() => setShow(false)}
@@ -87,7 +78,7 @@ const ProfilePage = () => {
           </Button>
         </View>
       </Dialog>
-    </View>
+    </SafeAreaView>
   );
 };
 

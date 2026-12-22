@@ -27,6 +27,7 @@ const Dialog = ({ className, children, onDismiss, show, ...props }: DialogProps)
     };
   });
   const gesture = Gesture.Pan()
+    .enabled(Boolean(show))
     .onUpdate(({ translationY }) => {
       const value = translationY + start.value;
       if (value < 0) {
@@ -73,10 +74,8 @@ const Dialog = ({ className, children, onDismiss, show, ...props }: DialogProps)
   return (
     <Portal>
       <View
-        className={cn(
-          'absolute bottom-0 left-0 z-[100] flex h-screen w-full',
-          show ? '' : 'pointer-events-none'
-        )}>
+        pointerEvents={show ? 'auto' : 'none'}
+        className="absolute bottom-0 left-0 z-[100] flex h-screen w-full">
         <AnimatePresence>
           {show && (
             <MotiView

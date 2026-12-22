@@ -13,7 +13,7 @@ import { RESET } from 'jotai/utils';
 import { useEffect, useState } from 'react';
 import { userAtom } from '../atoms/user-atom';
 import { me } from '../services/auth';
-import { api, fetchClient } from '../services/api';
+import { fetchClient } from '../services/api';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -56,14 +56,22 @@ const saveTokenResponse = async (tokenResponse: TokenResponse) => {
   }
 };
 
+let isSigningOut = false;
+
 export const signOut = async () => {
-  const store = getDefaultStore();
-  await store.set(userAtom, RESET);
-  await AsyncStorage.multiRemove(['session-token', 'refresh-token', 'expires-at']);
+  if (isSigningOut) return;
+  isSigningOut = true;
   try {
-    await fetchClient.DELETE('/api/v1/device-expo/unregister/');
-  } catch (error) {
-    console.warn('Failed to unregister push token: ', error);
+    const store = getDefaultStore();
+    await store.set(userAtom, RESET);
+    await AsyncStorage.multiRemove(['session-token', 'refresh-token', 'expires-at']);
+    try {
+      await fetchClient.DELETE('/api/v1/device-expo/unregister/');
+    } catch (error) {
+      console.warn('Failed to unregister push token: ', error);
+    }
+  } finally {
+    isSigningOut = false;
   }
 };
 
@@ -75,21 +83,42 @@ export const checkSessionToken = async () => {
   return true;
 };
 
-export const updateSessionToken = async (skipTokenCheck?: boolean) => {
+let refreshPromise: Promise<boolean> | null = null;
+
+export const updateSessionToken = async (skipTokenCheck?: boolean): Promise<boolean> => {
   if (!skipTokenCheck) {
     const valid = await checkSessionToken();
-    if (valid) return;
+    if (valid) return true;
   }
 
-  const refreshToken = await AsyncStorage.getItem('refresh-token');
-  if (!refreshToken) {
-    // Sign out the user, we cannot update the session
-    await signOut();
-    return;
+  if (refreshPromise) {
+    return refreshPromise;
   }
 
-  const result = await refreshAsync({ ...config, refreshToken }, discovery);
-  await saveTokenResponse(result);
+  refreshPromise = (async () => {
+    const refreshToken = await AsyncStorage.getItem('refresh-token');
+    if (!refreshToken) {
+      // Sign out the user, we cannot update the session
+      await signOut();
+      return false;
+    }
+
+    try {
+      const result = await refreshAsync({ ...config, refreshToken }, discovery);
+      await saveTokenResponse(result);
+      return true;
+    } catch (error) {
+      console.warn('Failed to refresh session token, signing out: ', error);
+      await signOut();
+      return false;
+    }
+  })();
+
+  try {
+    return await refreshPromise;
+  } finally {
+    refreshPromise = null;
+  }
 };
 
 export const useAuth = () => {
@@ -126,6 +155,7 @@ export const useAuth = () => {
         const currentUser = await me();
         setUser(currentUser);
       } catch (error) {
+        console.error('Token exchange failed:', error);
         setIsError(error instanceof Error ? error : new Error('Token exchange failed'));
       } finally {
         setIsLoading(false);

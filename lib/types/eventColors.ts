@@ -1,6 +1,6 @@
 import type { components } from './schema';
 
-type EventTypeEnum = components['schemas']['EventTypeEnum'];
+export type EventTypeEnum = components['schemas']['EventTypeEnum'];
 
 export type ConfigProperties = {
   displayName: string;
@@ -21,7 +21,7 @@ export const EventTypeConfig: Record<EventTypeEnum, ConfigProperties> = {
   },
   party: {
     displayName: 'Fest',
-    color: '#eac922ff',
+    color: '#eac922',
     textColor: '#000',
   },
   social: {
@@ -61,7 +61,7 @@ export const EventTypeConfig: Record<EventTypeEnum, ConfigProperties> = {
   },
   other: {
     displayName: 'Annet',
-    color: '#000',
+    color: '#000000',
     textColor: '#FFF',
   },
   // TODO: Interest events not implemented yet
