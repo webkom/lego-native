@@ -32,20 +32,22 @@ export function buildEventSections(
   const thisWeek: EventDigestItem[] = [];
   const later: EventDigestItem[] = [];
 
+  const { show_earlier, ...eventTypeFilters } = filters;
   const includedEventTypes = new Set(
-    Object.entries(filters)
+    Object.entries(eventTypeFilters)
       .filter(([, enabled]) => enabled)
       .map(([key]) => key)
   );
+  const hasEventTypeFilter = includedEventTypes.size > 0;
 
   for (const page of pages) {
     for (const item of page.results) {
-      if (!includedEventTypes.has(item.eventType)) continue;
+      if (hasEventTypeFilter && !includedEventTypes.has(item.eventType)) continue;
       if (seen.has(item.id)) continue;
       seen.add(item.id);
 
       const startDate = new Date(item.startTime);
-      if (!isAfter(startDate, now) && filters.show_earlier) {
+      if (!isAfter(startDate, now) && show_earlier) {
         earlier.push(item);
       } else if (isThisWeek(startDate, { weekStartsOn: 1 })) {
         thisWeek.push(item);

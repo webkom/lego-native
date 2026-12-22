@@ -8,12 +8,10 @@ export type EventFilters = {
   other: boolean;
 };
 
-type thing = keyof EventFilters;
-
 export const eventFilterAtom = atom<EventFilters>({
   show_earlier: false,
-  company_presentation: true,
-  course: true,
-  social: true,
-  other: true,
+  company_presentation: false,
+  course: false,
+  social: false,
+  other: false,
 });
