@@ -1,3 +1,4 @@
+import Icon from '@/components/icon';
 import { Image as ExpoImage } from 'expo-image';
 import { LinearGradient as ExpoLinearGradient } from 'expo-linear-gradient';
 import { cn, Typography } from 'heroui-native';
@@ -91,13 +92,15 @@ const DefaultBannerContent = ({
           </View>
         </View>
       )}
-      <View className="z-20 flex flex-1 flex-col items-center justify-center p-5">
-        <Typography
-          className={cn('text-center', theme.headerClassName)}
-          type="h4"
-          numberOfLines={2}>
+      <View className={cn('z-20 flex flex-1 flex-col justify-center p-5', isLink && 'pr-10')}>
+        <Typography className={cn(theme.headerClassName)} type="h4" numberOfLines={2}>
           {header}
         </Typography>
+        {subheader && (
+          <Typography className={cn(theme.subheaderClassName)} type="body-sm">
+            {subheader}
+          </Typography>
+        )}
         {countdownEndDate && (
           <BannerCountdown
             endDate={countdownEndDate}
@@ -105,12 +108,14 @@ const DefaultBannerContent = ({
             className={theme.headerClassName}
           />
         )}
-        {subheader && (
-          <Typography className={cn('text-center', theme.subheaderClassName)} type="body-sm">
-            {subheader}
-          </Typography>
-        )}
       </View>
+      {isLink && (
+        <Icon
+          name="ExternalLink"
+          size={16}
+          className={cn('absolute bottom-4 right-4 z-20', theme.subheaderClassName)}
+        />
+      )}
     </View>
   );
 };

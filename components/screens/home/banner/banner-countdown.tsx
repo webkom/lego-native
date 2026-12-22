@@ -13,7 +13,7 @@ const BannerCountdown = ({ endDate, endMessage, className }: Props) => {
 
   if (isExpired) {
     return (
-      <Typography className={cn('text-center', className)} type="body-sm">
+      <Typography className={cn(className)} type="body-sm">
         {endMessage || 'Tiden er ute!'}
       </Typography>
     );
