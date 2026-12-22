@@ -1,10 +1,16 @@
 import { UnansweredSurveysCard } from '@/components/events/unanswered-surveys-card';
 import Icon from '@/components/icon';
+import env from '@/env';
+import {
+  getEventSemester,
+  type RegistrationEligibilityReason,
+} from '@/lib/registrationEligibility';
 import { format, isAfter, isBefore } from 'date-fns';
 import { nb } from 'date-fns/locale';
 import { Link } from 'expo-router';
-import { Alert } from 'heroui-native';
-import { TouchableOpacity, View } from 'react-native';
+import * as WebBrowser from 'expo-web-browser';
+import { Alert, Button, Typography } from 'heroui-native';
+import { Linking, TouchableOpacity, View } from 'react-native';
 import { DetailedEvent } from '../types';
 
 interface EventNoticesProps {
@@ -14,11 +20,18 @@ interface EventNoticesProps {
   canSignUpLater?: boolean;
   isUserSignedUp?: boolean;
   unansweredSurveys?: number[];
+  hasUnansweredSurveys?: boolean;
+  hasMissingPhotoConsent?: boolean;
+  eligibilityReason?: RegistrationEligibilityReason;
+  isRegistrationDelayed?: boolean;
+  penaltyDelayHours?: number;
+  willBeWaitlistedByPenalties?: boolean;
+  willBeWaitlistedByCapacity?: boolean;
   onSurveyClosed?: () => void;
+  onPhotoConsentClosed?: () => void;
   className?: string;
   registrationClosed?: boolean | null;
   penaltyRegistrationDate?: Date | null;
-  willBeWaitlisted?: boolean;
 }
 
 export function EventNotices({
@@ -26,23 +39,57 @@ export function EventNotices({
   registrationClosed = false,
   totalCurrentPenalties = 0,
   canSignUp = false,
-  canSignUpLater,
+  canSignUpLater = false,
   isUserSignedUp = false,
   unansweredSurveys = [],
+  hasUnansweredSurveys,
+  hasMissingPhotoConsent = false,
+  eligibilityReason,
+  isRegistrationDelayed = false,
+  penaltyDelayHours = 0,
+  willBeWaitlistedByPenalties = false,
+  willBeWaitlistedByCapacity = false,
   onSurveyClosed,
+  onPhotoConsentClosed,
   penaltyRegistrationDate,
-  willBeWaitlisted,
   className,
 }: EventNoticesProps) {
   const showSurveyWarning = Boolean(
-    unansweredSurveys && unansweredSurveys.length > 0 && !isUserSignedUp
+    unansweredSurveys.length > 0 && (hasUnansweredSurveys ?? !isUserSignedUp)
+  );
+
+  const showNoRegistrationNotice = eligibilityReason === 'no_registration';
+  const showEventNotReadyNotice = eligibilityReason === 'event_not_ready';
+  const showRegistrationClosedNotice = Boolean(
+    registrationClosed && !isUserSignedUp && !showNoRegistrationNotice && !showEventNotReadyNotice
+  );
+  const showNoPoolAccessNotice = Boolean(
+    !isUserSignedUp &&
+      !showSurveyWarning &&
+      !showRegistrationClosedNotice &&
+      !showNoRegistrationNotice &&
+      !showEventNotReadyNotice &&
+      (eligibilityReason === 'no_eligible_pool' ||
+        (!eligibilityReason && !canSignUp && !canSignUpLater))
+  );
+  const showPhotoConsentWarning = Boolean(
+    hasMissingPhotoConsent &&
+      !showNoPoolAccessNotice &&
+      !showRegistrationClosedNotice &&
+      !showNoRegistrationNotice &&
+      !showEventNotReadyNotice &&
+      !showSurveyWarning
   );
 
   const showPenaltyWarning = Boolean(
-    totalCurrentPenalties > 0 &&
+    event?.heedPenalties &&
+      totalCurrentPenalties > 0 &&
       !isUserSignedUp &&
-      canSignUpLater &&
-      isBefore(new Date(), penaltyRegistrationDate ?? new Date())
+      !showRegistrationClosedNotice &&
+      !showNoPoolAccessNotice &&
+      !showNoRegistrationNotice &&
+      !showEventNotReadyNotice &&
+      (isRegistrationDelayed || willBeWaitlistedByPenalties)
   );
 
   const unregistrationDeadline = event?.unregistrationDeadline
@@ -52,40 +99,97 @@ export function EventNotices({
     unregistrationDeadline && !isNaN(unregistrationDeadline.getTime())
       ? isAfter(new Date(), unregistrationDeadline)
       : false;
+  const showUnregistrationDeadlineNotice = Boolean(
+    (canSignUp || isUserSignedUp) && unregistrationDeadline && event?.heedPenalties
+  );
 
-  const activationTime = event?.activationTime ? new Date(event.activationTime) : null;
-  const isFutureActivation =
-    activationTime && !isNaN(activationTime.getTime()) && isAfter(activationTime, new Date());
+  const activationTime =
+    penaltyRegistrationDate ?? (event?.activationTime ? new Date(event.activationTime) : null);
+  const isFutureActivation = Boolean(
+    activationTime &&
+      !isNaN(activationTime.getTime()) &&
+      isAfter(activationTime, new Date()) &&
+      !isUserSignedUp &&
+      !showRegistrationClosedNotice &&
+      !showNoPoolAccessNotice &&
+      !showNoRegistrationNotice &&
+      !showEventNotReadyNotice
+  );
 
   const waitingCount =
     typeof event?.waitingRegistrationCount === 'number'
-      ? event?.waitingRegistrationCount
+      ? event.waitingRegistrationCount
       : parseInt(event?.waitingRegistrationCount ?? '0', 10) || 0;
-  const showWaitlistNotice = waitingCount > 0;
+  const showWaitlistNotice = Boolean(
+    waitingCount > 0 || (willBeWaitlistedByCapacity && !isUserSignedUp && canSignUp)
+  );
 
   if (
     !showSurveyWarning &&
-    !registrationClosed &&
+    !showNoRegistrationNotice &&
+    !showEventNotReadyNotice &&
+    !showRegistrationClosedNotice &&
+    !showNoPoolAccessNotice &&
+    !showPhotoConsentWarning &&
     !showPenaltyWarning &&
-    !unregistrationDeadline &&
+    !showUnregistrationDeadlineNotice &&
     !isFutureActivation &&
     !showWaitlistNotice
   ) {
     return null;
   }
 
+  const eventSemester = getEventSemester(event?.startTime);
+
+  const handleOpenPhotoConsent = async () => {
+    const url = `${env.EXPO_PUBLIC_FRONTEND_URL}/users/me/`;
+    try {
+      await WebBrowser.openBrowserAsync(url, {
+        presentationStyle: WebBrowser.WebBrowserPresentationStyle.PAGE_SHEET,
+      });
+      onPhotoConsentClosed?.();
+    } catch {
+      await Linking.openURL(url);
+    }
+  };
+
   return (
     <View className={`gap-2.5 ${className ?? ''}`}>
-      {/* 0. Unanswered Surveys Warning */}
+      {/* Unanswered Surveys Warning */}
       {showSurveyWarning && (
         <UnansweredSurveysCard
           unansweredSurveys={unansweredSurveys}
+          isRegistered={isUserSignedUp}
           onSurveyClosed={onSurveyClosed}
         />
       )}
 
-      {/* 1. Registration closed Warning */}
-      {registrationClosed && (
+      {/* Open Event (No Registration Required) */}
+      {showNoRegistrationNotice && (
+        <Alert status="accent">
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Title>Åpent arrangement</Alert.Title>
+            <Alert.Description>Dette arrangementet krever ingen påmelding.</Alert.Description>
+          </Alert.Content>
+        </Alert>
+      )}
+
+      {/* TBA Event */}
+      {showEventNotReadyNotice && (
+        <Alert status="accent">
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Title>Påmelding ikke bestemt</Alert.Title>
+            <Alert.Description>
+              Påmelding til dette arrangementet er ikke bestemt enda.
+            </Alert.Description>
+          </Alert.Content>
+        </Alert>
+      )}
+
+      {/* Registration Closed Warning */}
+      {showRegistrationClosedNotice && (
         <Alert status="accent">
           <Alert.Indicator />
           <Alert.Content>
@@ -95,7 +199,8 @@ export function EventNotices({
         </Alert>
       )}
 
-      {!canSignUp && !canSignUpLater && !registrationClosed && !showSurveyWarning && (
+      {/* No Eligible Pool */}
+      {showNoPoolAccessNotice && (
         <Alert status="danger" className="bg-danger-soft">
           <Alert.Indicator />
           <Alert.Content>
@@ -107,7 +212,31 @@ export function EventNotices({
         </Alert>
       )}
 
-      {/* 1. Penalty Warning */}
+      {/* Missing Photo Consent */}
+      {showPhotoConsentWarning && (
+        <Alert status="danger" className="bg-danger-soft">
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Title>Bildesamtykke mangler</Alert.Title>
+            <Alert.Description className="text-danger">
+              Du må ta stilling til bildesamtykke
+              {eventSemester ? ` for semesteret ${eventSemester.label}` : ''} for å melde deg på
+              dette arrangementet.
+            </Alert.Description>
+            <View className="mt-3">
+              <Button
+                variant="secondary"
+                className="justify-between"
+                onPress={handleOpenPhotoConsent}>
+                <Typography className="text-foreground">Gå til min profil</Typography>
+                <Icon name="ExternalLink" size={14} className="text-foreground" />
+              </Button>
+            </View>
+          </Alert.Content>
+        </Alert>
+      )}
+
+      {/* Penalty Warning (1-2 penalties delay opening; 3+ forces waiting list) */}
       {showPenaltyWarning && (
         <Link
           className="w-full"
@@ -121,14 +250,15 @@ export function EventNotices({
                   Du har {totalCurrentPenalties} prikk{totalCurrentPenalties !== 1 ? 'er' : ''}
                 </Alert.Title>
                 <Alert.Description className="text-danger">
-                  {willBeWaitlisted && 'Du legges på venteliste ved påmelding.'}
-                  {penaltyRegistrationDate &&
-                    isBefore(new Date(), penaltyRegistrationDate) &&
-                    `Påmeldingen din er forskjøvet til ${format(
-                      new Date(penaltyRegistrationDate),
-                      "EEEE d. MMMM 'kl.' HH:mm",
-                      { locale: nb }
-                    )}`}
+                  {willBeWaitlistedByPenalties
+                    ? 'Du blir lagt rett på venteliste hvis du melder deg på.'
+                    : penaltyRegistrationDate && isBefore(new Date(), penaltyRegistrationDate)
+                      ? `Påmeldingen din er forskjøvet med ${penaltyDelayHours} timer til ${format(
+                          penaltyRegistrationDate,
+                          "EEEE d. MMMM 'kl.' HH:mm",
+                          { locale: nb }
+                        )}.`
+                      : `Påmeldingen din ble forskjøvet med ${penaltyDelayHours} timer.`}
                 </Alert.Description>
               </Alert.Content>
               <Icon name="Link" size={16} className="text-danger" />
@@ -137,8 +267,8 @@ export function EventNotices({
         </Link>
       )}
 
-      {/* 2. Registration Opens Countdown / Alert */}
-      {isFutureActivation && !isUserSignedUp && (
+      {/* Registration Opens Countdown / Alert */}
+      {isFutureActivation && activationTime && (
         <Alert status="accent">
           <Alert.Indicator />
           <Alert.Content>
@@ -150,8 +280,8 @@ export function EventNotices({
         </Alert>
       )}
 
-      {/* 3. Unregistration Deadline Notice */}
-      {canSignUp && unregistrationDeadline && event?.heedPenalties && (
+      {/* Unregistration Deadline Notice */}
+      {showUnregistrationDeadlineNotice && unregistrationDeadline && (
         <Alert status="danger" className="bg-danger-soft">
           <Alert.Indicator />
           <Alert.Content>
@@ -169,18 +299,22 @@ export function EventNotices({
         </Alert>
       )}
 
-      {/* 4. Waitlist Notice */}
+      {/* Waitlist Notice */}
       {showWaitlistNotice && (
         <Alert status="warning">
           <Alert.Indicator />
           <Alert.Content>
             <Alert.Title>Venteliste</Alert.Title>
             <Alert.Description>
-              {waitingCount === 1
-                ? '1 person står i kø for ledig plass'
-                : `${waitingCount} personer står i kø for ledig plass`}
-              {'. '}
-              {!isUserSignedUp && canSignUp && 'Du havner på venteliste hvis du melder deg på.'}
+              {waitingCount > 0
+                ? waitingCount === 1
+                  ? '1 person står i kø for ledig plass.'
+                  : `${waitingCount} personer står i kø for ledig plass.`
+                : 'Det er ingen ledige plasser igjen i din påmeldingsgruppe.'}
+              {!isUserSignedUp &&
+                canSignUp &&
+                !willBeWaitlistedByPenalties &&
+                ' Du havner på venteliste hvis du melder deg på.'}
             </Alert.Description>
           </Alert.Content>
         </Alert>

@@ -5,7 +5,6 @@ import {
   UnregisterEventCard,
 } from '@/components/screens/event/unregister-page';
 import { useEventDetails } from '@/lib/hooks/useEventDetails';
-import { isAfter } from 'date-fns';
 import { setAudioModeAsync, useAudioPlayer } from 'expo-audio';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Typography } from 'heroui-native';
@@ -23,6 +22,7 @@ const UnregisterPage = () => {
     handleSignOff,
     event,
     waitingListPositions,
+    willUnregistrationGivePenalty,
     isLoading: eventLoading,
   } = useEventDetails(id?.toString() ?? '');
   const [isLoading, setIsLoading] = useState(false);
@@ -40,10 +40,6 @@ const UnregisterPage = () => {
   const unregistrationDeadline = event?.unregistrationDeadline
     ? new Date(event.unregistrationDeadline)
     : null;
-  const isPastUnregisterDeadline =
-    unregistrationDeadline && !isNaN(unregistrationDeadline.getTime())
-      ? isAfter(new Date(), unregistrationDeadline)
-      : false;
 
   const isWaitlisted = waitingListPositions !== undefined;
 
@@ -116,7 +112,7 @@ const UnregisterPage = () => {
               {/* Deadline / Penalty Notice */}
               <UnregisterDeadlineNotice
                 unregistrationDeadline={unregistrationDeadline}
-                isPastUnregisterDeadline={isPastUnregisterDeadline}
+                isPastUnregisterDeadline={willUnregistrationGivePenalty}
                 isWaitlisted={isWaitlisted}
               />
             </MotiView>

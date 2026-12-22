@@ -34,7 +34,10 @@ export default function EventsPage() {
     canSignUpLater,
     canSignOff,
     requiresFeedback,
+    requiresCaptcha,
+    shouldShowTurnstile,
     earliestRegistrationTime,
+    eligibilityReason,
     event,
     handleBack,
     handleNavigateToUnregister,
@@ -46,14 +49,20 @@ export default function EventsPage() {
     isError,
     isLoading,
     isRefetchingEvent,
+    isRegistrationDelayed,
+    penaltyDelayHours,
+    hasUnansweredSurveys,
+    hasMissingPhotoConsent,
     isUserSignedUp,
     isSignedUpOrWaitlisted,
+    refetchEvent,
     refetchSurveys,
     totalCapacity,
     totalCurrentPenalties,
     unansweredSurveys,
     isPastRegistrationDeadline,
-    willBeWaitlisted,
+    willBeWaitlistedByPenalties,
+    willBeWaitlistedByCapacity,
     bestWaitingListPosition,
   } = useEventDetails(id?.toString() ?? '');
 
@@ -96,17 +105,26 @@ export default function EventsPage() {
               waitingListPosition={bestWaitingListPosition}
             />
 
-            {/* Unified Notices (Penalty warning, Registration opening countdown, Unregistration deadline, Unanswered surveys, Waitlist) */}
+            {/* Unified Notices (Penalty warning, Registration opening countdown, Unregistration deadline, Unanswered surveys, Photo consent, Waitlist) */}
             <EventNotices
               registrationClosed={isPastRegistrationDeadline}
               event={event}
               totalCurrentPenalties={totalCurrentPenalties}
               canSignUp={canRegister}
               penaltyRegistrationDate={earliestRegistrationTime}
-              willBeWaitlisted={willBeWaitlisted ?? false}
+              eligibilityReason={eligibilityReason}
+              isRegistrationDelayed={isRegistrationDelayed}
+              penaltyDelayHours={penaltyDelayHours}
+              willBeWaitlistedByPenalties={willBeWaitlistedByPenalties ?? false}
+              willBeWaitlistedByCapacity={willBeWaitlistedByCapacity ?? false}
               isUserSignedUp={isUserSignedUp}
               unansweredSurveys={unansweredSurveys}
+              hasUnansweredSurveys={hasUnansweredSurveys}
+              hasMissingPhotoConsent={hasMissingPhotoConsent}
               onSurveyClosed={refetchSurveys}
+              onPhotoConsentClosed={() => {
+                void refetchEvent();
+              }}
               canSignUpLater={canSignUpLater}
             />
 
@@ -142,7 +160,7 @@ export default function EventsPage() {
             <BusinessDetails company={event.company} />
 
             {/* Captcha verification */}
-            <Turnstile visible={canRegister} onTokenReceived={setTurnstileToken} />
+            <Turnstile visible={shouldShowTurnstile} onTokenReceived={setTurnstileToken} />
           </View>
         </ScrollView>
       </BlurTargetView>
@@ -150,6 +168,7 @@ export default function EventsPage() {
       <EventActionBar
         canSignUp={canRegister}
         canSignOff={canSignOff}
+        requiresCaptcha={requiresCaptcha}
         turnstileToken={turnstileToken}
         isUserSignedUp={isSignedUpOrWaitlisted}
         eventId={event.id.toString()}

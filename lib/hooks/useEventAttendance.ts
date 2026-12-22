@@ -3,17 +3,18 @@ import { useCallback, useEffect, useMemo } from 'react';
 
 import { useEvent } from '@/lib/hooks/useEvent';
 import { useUser } from '@/lib/hooks/useUser';
+import {
+  findUserActiveRegistration,
+  getPendingRegistration,
+  getTotalPenalties,
+  isActiveRegistration,
+} from '@/lib/registrationEligibility';
 import { api } from '@/lib/services/api';
 import { setupWebSocketServer } from '@/lib/services/websockets';
 import { SocketEvent, SocketEventType } from '@/lib/types/websockets';
 import { components } from '@/lib/types/schema';
 
 type Registration = components['schemas']['RegistrationReadDetailed'];
-
-const isActiveRegistration = (registration: Registration) =>
-  registration.status !== 'PENDING_UNREGISTER' &&
-  registration.status !== 'SUCCESS_UNREGISTER' &&
-  registration.status !== 'FAILURE_REGISTER';
 
 /**
  * Handles event registration, unregistration, registration status and websockets
@@ -29,18 +30,11 @@ export const useEventAttendance = ({ id }: { id: string }) => {
   const invalidateEventData = useCallback(async () => {
     const eventIdNum = Number(id);
     if (isNaN(eventIdNum)) return;
-    await Promise.all([
-      queryClient.invalidateQueries(
-        api.queryOptions('get', '/api/v1/events/{id}/', {
-          params: { path: { id: eventIdNum } },
-        })
-      ),
-      queryClient.invalidateQueries(
-        api.queryOptions('get', '/api/v1/events/{id}/registration-eligibility/', {
-          params: { path: { id: eventIdNum } },
-        })
-      ),
-    ]);
+    await queryClient.invalidateQueries(
+      api.queryOptions('get', '/api/v1/events/{id}/', {
+        params: { path: { id: eventIdNum } },
+      })
+    );
   }, [id, queryClient]);
 
   const pools = event?.pools;
@@ -66,44 +60,13 @@ export const useEventAttendance = ({ id }: { id: string }) => {
     );
   }, [pools]);
 
-  const pendingRegistration = useMemo(() => {
-    const raw = (event as any)?.pendingRegistration;
-    if (raw && typeof raw === 'object' && 'id' in raw) {
-      return raw as Registration;
-    }
-    return undefined;
-  }, [event]);
+  const pendingRegistration = useMemo(() => getPendingRegistration(event), [event]);
 
   const userId = user?.id;
-  const userRegistration = useMemo(() => {
-    if (!userId) return undefined;
-
-    if (pendingRegistration?.status === 'PENDING_UNREGISTER') {
-      return undefined;
-    }
-
-    const poolList = (pools ?? []) as (components['schemas']['PoolRead'] & {
-      registrations?: Registration[];
-    })[];
-    const poolRegistrations = poolList.flatMap((pool) => pool.registrations ?? []);
-    const waitingRegistrations = ((event as any)?.waitingRegistrations ?? []) as Registration[];
-    const allRegistrations = [...poolRegistrations, ...waitingRegistrations];
-    const activeMatch = allRegistrations.find(
-      (registration) =>
-        registration.user?.id?.toString() === userId.toString() &&
-        isActiveRegistration(registration)
-    );
-
-    if (activeMatch) {
-      return activeMatch;
-    }
-
-    if (pendingRegistration && isActiveRegistration(pendingRegistration)) {
-      return pendingRegistration;
-    }
-
-    return undefined;
-  }, [pools, event, userId, pendingRegistration]);
+  const userRegistration = useMemo(
+    () => findUserActiveRegistration(event, userId),
+    [event, userId]
+  );
 
   const isUserSignedUp = !!userRegistration;
 
@@ -121,11 +84,7 @@ export const useEventAttendance = ({ id }: { id: string }) => {
     return () => clearTimeout(timer);
   }, [pendingRegistration, invalidateEventData]);
 
-  // Do workaround because penalties is defined as a string in the openapi schema, but is actually an array of numbers
-  let totalCurrentPenalties = 0;
-  if (user?.penalties && Array.isArray(user.penalties)) {
-    totalCurrentPenalties = user.penalties.reduce((sum, penalty) => sum + penalty.weight, 0);
-  }
+  const totalCurrentPenalties = useMemo(() => getTotalPenalties(user), [user]);
 
   // Set up and handle websocket client
   useEffect(() => {

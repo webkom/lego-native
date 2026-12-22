@@ -1,6 +1,6 @@
 import { getWaitingListPosition } from '@/lib/getWaitingListPosition';
 import { useEvent } from '@/lib/hooks/useEvent';
-import { isAfter, isBefore } from 'date-fns';
+import { isAfter } from 'date-fns';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert } from 'react-native';
@@ -26,12 +26,13 @@ export const useEventDetails = (eventId: string) => {
     isLoading: isEventLoading,
     isRefetching: isRefetchingEvent,
     isError: isEventError,
+    refetch: refetchEvent,
   } = useEvent(eventId);
 
   const { data: eligibilityData, isLoading: isEligibilityLoading } =
     useRegistrationEligibility(eventId);
 
-  const earliestRegistrationTimeStr = eligibilityData?.earliestRegistrationTime;
+  const earliestRegistrationTimeStr = eligibilityData?.earliestRegistrationTime ?? null;
 
   const handleRegistrationOpen = useCallback(() => {
     if (earliestRegistrationTimeStr) {
@@ -78,12 +79,16 @@ export const useEventDetails = (eventId: string) => {
   }, [earliestRegistrationTimeStr]);
 
   const canRegister = useMemo(() => {
-    if (!earliestRegistrationTime) return false;
+    if (!eligibilityData || eligibilityData.registrationDisallowed || eligibilityData.isPending) {
+      return false;
+    }
     return (
-      isAfter(new Date(), earliestRegistrationTime) ||
-      timerExpiredForTime === earliestRegistrationTimeStr
+      eligibilityData.canRegister ||
+      (eligibilityData.canRegisterLater &&
+        earliestRegistrationTimeStr !== null &&
+        timerExpiredForTime === earliestRegistrationTimeStr)
     );
-  }, [earliestRegistrationTime, timerExpiredForTime, earliestRegistrationTimeStr]);
+  }, [eligibilityData, earliestRegistrationTimeStr, timerExpiredForTime]);
 
   const waitingListPositions = useMemo(
     () => getWaitingListPosition(userRegistration, event),
@@ -103,36 +108,35 @@ export const useEventDetails = (eventId: string) => {
     return undefined;
   }, [waitingListPositions]);
 
+  const requiresCaptcha = eligibilityData?.requiresCaptcha ?? true;
+
   const isAttendanceActionLoading =
-    signUp.status === 'pending' || isAttendanceLoading || (!isUserSignedUp && !turnstileToken);
+    signUp.status === 'pending' ||
+    isAttendanceLoading ||
+    Boolean(eligibilityData?.isPending) ||
+    (!isUserSignedUp && requiresCaptcha && !turnstileToken);
 
   const isLoading = (isEventLoading || isAttendanceLoading) && !event;
   const isError = !eventId || isEventError || isAttendanceError;
 
+  const unregistrationDeadline = event?.unregistrationDeadline;
   const isPastUnregistrationDeadline = useMemo(() => {
-    if (!event?.unregistrationDeadline) return null;
-    return isAfter(new Date(), new Date(event?.unregistrationDeadline));
-  }, [event?.unregistrationDeadline]);
+    if (!unregistrationDeadline) return null;
+    return isAfter(new Date(), new Date(unregistrationDeadline));
+  }, [unregistrationDeadline]);
 
-  const isPastRegistrationDeadline = useMemo(() => {
-    if (!event?.registrationCloseTime) return null;
-    return isAfter(new Date(), new Date(event?.registrationCloseTime));
-  }, [event?.registrationCloseTime]);
+  const isPastRegistrationDeadline = eligibilityData?.isRegistrationClosed ?? null;
 
-  const eventStartTime = new Date(event?.startTime ?? '');
-  const canSignUpLater = Boolean(earliestRegistrationTime);
-  const canSignOff = Boolean(
-    isUserSignedUp &&
-      isBefore(
-        new Date(),
-        eventStartTime.setHours(
-          eventStartTime.getHours() - (event?.unregistrationDeadlineHours ?? 0)
-        )
-      )
-  );
+  const canSignUpLater = eligibilityData?.canRegisterLater ?? false;
+  const canSignOff = eligibilityData?.canUnregister ?? false;
 
-  const isSignedUpOrWaitlisted = Boolean(isUserSignedUp ?? waitingListPositions !== undefined);
+  const isSignedUpOrWaitlisted = Boolean(isUserSignedUp || waitingListPositions !== undefined);
   const requiresFeedback = Boolean(event?.feedbackRequired && canSignUpLater && !isUserSignedUp);
+  const shouldShowTurnstile = Boolean(
+    requiresCaptcha &&
+      !isSignedUpOrWaitlisted &&
+      (canRegister || (canSignUpLater && eligibilityData?.countdownPhase === 'ninety_seconds'))
+  );
   const isAttendanceButtonLoading = isAttendanceActionLoading || isRefetchingEvent;
 
   // Actions
@@ -160,7 +164,7 @@ export const useEventDetails = (eventId: string) => {
         throw new Error('Feedback is required for this event.');
       }
 
-      if (!turnstileToken) {
+      if (requiresCaptcha && !turnstileToken) {
         Alert.alert('Verifikasjon ikke fullført', 'Vennligst prøv igjen senere.');
         return;
       }
@@ -170,7 +174,7 @@ export const useEventDetails = (eventId: string) => {
           params: { path: { eventPk: eventId } },
           body: {
             feedback: resolvedFeedback ?? '',
-            captchaResponse: turnstileToken,
+            captchaResponse: turnstileToken ?? '',
             id: Number(eventId),
           },
         });
@@ -179,7 +183,7 @@ export const useEventDetails = (eventId: string) => {
         Alert.alert('Påmelding mislyktes', 'Vennligst prøv igjen senere.');
       }
     },
-    [signUp, turnstileToken, eventId, event?.feedbackRequired]
+    [signUp, requiresCaptcha, turnstileToken, eventId, event?.feedbackRequired]
   );
 
   const handleSignOff = useCallback(async () => {
@@ -197,15 +201,25 @@ export const useEventDetails = (eventId: string) => {
     isLoading,
     isRefetchingEvent,
     isError,
+    refetchEvent,
     // Attendance & Registration
     canRegister,
     canSignUpLater,
     canSignOff,
     requiresFeedback,
+    requiresCaptcha,
+    shouldShowTurnstile,
     registrationTimer,
-    regsitrationDisallowed: eligibilityData?.registrationDisallowed,
-    willBeWaitlisted: eligibilityData?.willBeWaitingList,
+    registrationDisallowed: eligibilityData?.registrationDisallowed,
+    willBeWaitlisted: eligibilityData?.willBeWaitlisted,
+    willBeWaitlistedByPenalties: eligibilityData?.willBeWaitlistedByPenalties,
+    willBeWaitlistedByCapacity: eligibilityData?.willBeWaitlistedByCapacity,
+    willUnregistrationGivePenalty: eligibilityData?.willUnregistrationGivePenalty ?? false,
     isRegistrationDelayed: eligibilityData?.isRegistrationDelayed,
+    penaltyDelayHours: eligibilityData?.penaltyDelayHours ?? 0,
+    hasUnansweredSurveys: eligibilityData?.hasUnansweredSurveys ?? false,
+    hasMissingPhotoConsent: eligibilityData?.hasMissingPhotoConsent ?? false,
+    countdownPhase: eligibilityData?.countdownPhase ?? 'unavailable',
     earliestRegistrationTime,
     isEligibilityLoading,
     eligibilityReason: eligibilityData?.reason,

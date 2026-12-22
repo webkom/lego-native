@@ -13,6 +13,7 @@ const BlurView = withUniwind(ExpoBlurView);
 type EventActionBarProps = {
   canSignOff: boolean;
   canSignUp: boolean;
+  requiresCaptcha?: boolean;
   turnstileToken: string | null;
   isUserSignedUp: boolean;
   eventId: string;
@@ -26,6 +27,7 @@ type EventActionBarProps = {
 export function EventActionBar({
   canSignUp,
   canSignOff,
+  requiresCaptcha = true,
   turnstileToken,
   isUserSignedUp,
   eventId,
@@ -58,7 +60,7 @@ export function EventActionBar({
   return (
     <View className="absolute inset-x-0 bottom-0">
       <AnimatePresence>
-        {!turnstileToken && !isUserSignedUp && (
+        {requiresCaptcha && !turnstileToken && !isUserSignedUp && (
           <View className="absolute -top-12 w-full items-center justify-center overflow-hidden">
             <MotiView
               key="verifying-message"

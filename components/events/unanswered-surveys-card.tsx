@@ -14,6 +14,7 @@ export interface UnansweredSurveysCardProps {
 
 export const UnansweredSurveysCard: React.FC<UnansweredSurveysCardProps> = ({
   unansweredSurveys = [],
+  isRegistered = false,
   onSurveyClosed,
   className,
 }) => {
@@ -40,7 +41,7 @@ export const UnansweredSurveysCard: React.FC<UnansweredSurveysCardProps> = ({
       <Alert.Content>
         <Alert.Title>Du har ubesvarte spørreundersøkelser</Alert.Title>
         <Alert.Description>
-          Du må svare på disse før du kan melde deg på arrangementet.
+          Du må svare på disse før du kan melde deg {isRegistered ? 'av' : 'på'} arrangementet.
         </Alert.Description>
 
         <View className="mt-3 gap-2">
